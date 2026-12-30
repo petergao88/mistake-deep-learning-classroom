@@ -1,0 +1,1780 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>初高中全科错题深度学习互动课堂（初中9科 + 高中9科 · 支持拍照识图）</title>
+<style>
+  :root {
+    --bg-deep: #071224;
+    --card-bg: rgba(13, 30, 58, 0.66);
+    --card-bg-hover: rgba(24, 52, 96, 0.84);
+    --card-border: rgba(147, 197, 253, 0.22);
+    --card-border-active: rgba(251, 191, 36, 0.9);
+    --sky: #38bdf8;
+    --gold: #fbbf24;
+    --gold-deep: #f59e0b;
+    --coral: #fb7185;
+    --emerald: #34d399;
+    --text-main: #f8fafc;
+    --text-sub: #cbd5e1;
+    --text-muted: #94a3b8;
+    --radius-md: 12px;
+    --radius-pill: 999px;
+    --font-sans: "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+    --font-mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    min-height: 100vh;
+    font-family: var(--font-sans);
+    color: var(--text-main);
+    background: var(--bg-deep);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  .studio-shell {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    background:
+      radial-gradient(ellipse 68% 60% at 58% 42%, rgba(40, 88, 158, 0.45), transparent 72%),
+      radial-gradient(circle at 14% 20%, rgba(14, 165, 233, 0.14), transparent 45%),
+      linear-gradient(155deg, #081326 0%, #0f2442 52%, #071120 100%);
+    transition: background 0.45s ease;
+  }
+
+  .studio-shell.quiz-scene {
+    background:
+      radial-gradient(ellipse 56% 52% at 62% 38%, rgba(56, 189, 248, 0.18), transparent 68%),
+      radial-gradient(circle at 22% 24%, rgba(251, 191, 36, 0.16), transparent 42%),
+      repeating-linear-gradient(
+        90deg,
+        rgba(255, 255, 255, 0.032) 0px,
+        rgba(255, 255, 255, 0.032) 10px,
+        rgba(4, 8, 16, 0.54) 10px,
+        rgba(4, 8, 16, 0.54) 22px
+      ),
+      linear-gradient(160deg, #0c1018 0%, #161d2b 55%, #0a0e16 100%);
+  }
+
+  /* Top Broadcast Header Bar */
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 13px 24px;
+    border-bottom: 1px solid rgba(148, 197, 255, 0.15);
+    background: rgba(7, 17, 34, 0.68);
+    backdrop-filter: blur(14px);
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    flex-wrap: wrap;
+  }
+
+  .brand-cluster {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 1 1 300px;
+  }
+
+  .course-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 12px; border-radius: var(--radius-pill);
+    background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.38);
+    color: #bae6fd; font-size: 13px; font-weight: 700; white-space: nowrap;
+  }
+
+  .divider-dot { width: 4px; height: 4px; border-radius: 50%; background: rgba(148, 163, 184, 0.7); flex-shrink: 0; }
+
+  .stage-heading {
+    font-size: 16px; font-weight: 700; color: var(--gold); letter-spacing: 0.02em;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .stage-heading .ratio { margin-left: 6px; font-family: var(--font-mono); font-size: 14px; color: #fde68a; }
+
+  .progress-cluster { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .pill-track { display: flex; align-items: center; gap: 6px; margin-right: 4px; }
+
+  .stage-pill {
+    width: 32px; height: 11px; border-radius: var(--radius-pill);
+    border: 1px solid rgba(148, 197, 255, 0.28); background: rgba(148, 163, 184, 0.18);
+    cursor: pointer; transition: all 0.25s ease;
+  }
+  .stage-pill:hover { transform: translateY(-1px); border-color: rgba(251, 191, 36, 0.78); }
+  .stage-pill.done { background: linear-gradient(90deg, #0ea5e9, #38bdf8); border-color: rgba(125, 211, 252, 0.85); box-shadow: 0 0 10px rgba(56, 189, 248, 0.48); }
+  .stage-pill.active { width: 42px; background: linear-gradient(90deg, #f59e0b, #fbbf24); border-color: #fef3c7; box-shadow: 0 0 14px rgba(251, 191, 36, 0.68); }
+
+  .deck-select {
+    background: rgba(15, 35, 66, 0.9); color: var(--text-main);
+    border: 1px solid rgba(147, 197, 253, 0.32); border-radius: 8px;
+    padding: 6px 10px; font-size: 12.5px; font-family: var(--font-sans); max-width: 230px;
+  }
+
+  .icon-btn {
+    background: rgba(15, 35, 66, 0.8); color: var(--text-sub);
+    border: 1px solid rgba(147, 197, 253, 0.28); border-radius: 8px;
+    padding: 6px 10px; font-size: 12px; font-family: var(--font-sans);
+    cursor: pointer; transition: all 0.2s ease; white-space: nowrap;
+  }
+  .icon-btn:hover { color: var(--text-main); border-color: var(--sky); background: rgba(24, 52, 96, 0.94); }
+  .icon-btn.active-on { color: #fef3c7; border-color: rgba(251, 191, 36, 0.78); background: rgba(245, 158, 11, 0.22); }
+  .icon-btn.accent { color: #0f172a; background: linear-gradient(90deg, #fbbf24, #f59e0b); border-color: #fef3c7; font-weight: 800; }
+  .icon-btn.sky { color: #082f49; background: linear-gradient(90deg, #38bdf8, #7dd3fc); border-color: #bae6fd; font-weight: 800; }
+
+  /* Main Split Stage */
+  .stage-grid {
+    flex: 1; width: 100%; max-width: 1380px; margin: 0 auto;
+    padding: 20px 24px 18px;
+    display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 22px; align-items: start;
+  }
+
+  .left-rail { display: flex; flex-direction: column; gap: 11px; }
+  .rail-title {
+    font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+    color: #93c5fd; padding-left: 4px; display: flex; align-items: center; justify-content: space-between;
+  }
+
+  .stack-card {
+    background: var(--card-bg); border: 1px solid var(--card-border); border-radius: var(--radius-md);
+    padding: 13px 15px; backdrop-filter: blur(10px); transition: all 0.22s ease; position: relative; overflow: hidden;
+  }
+  .stack-card.interactive { cursor: pointer; }
+  .stack-card.interactive:hover { background: var(--card-bg-hover); border-color: rgba(56, 189, 248, 0.6); transform: translateX(3px); }
+  .stack-card.active {
+    background: linear-gradient(135deg, rgba(26, 58, 108, 0.94), rgba(15, 35, 68, 0.94));
+    border-color: var(--card-border-active);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.34), 0 0 0 1px rgba(251, 191, 36, 0.34);
+  }
+  .stack-card.active::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: linear-gradient(180deg, #fbbf24, #f59e0b); }
+
+  .card-kicker {
+    display: inline-block; font-size: 11px; font-weight: 700; color: #7dd3fc;
+    background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.28);
+    padding: 2px 8px; border-radius: var(--radius-pill); margin-bottom: 5px;
+  }
+  .stack-card.active .card-kicker { color: #fef3c7; background: rgba(245, 158, 11, 0.26); border-color: rgba(251, 191, 36, 0.58); }
+  .card-title { font-size: 14.5px; font-weight: 700; color: var(--text-main); line-height: 1.4; margin-bottom: 4px; }
+  .card-desc { font-size: 12.5px; color: var(--text-sub); line-height: 1.55; }
+
+  .main-stage {
+    background: rgba(10, 23, 45, 0.65); border: 1px solid rgba(147, 197, 253, 0.22);
+    border-radius: 20px; padding: 24px 28px; backdrop-filter: blur(14px);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.36); min-height: 500px;
+    display: flex; flex-direction: column; gap: 17px; animation: fadeSlideIn 0.24s ease;
+  }
+  @keyframes fadeSlideIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  .stage-header-row {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 14px;
+    flex-wrap: wrap; border-bottom: 1px solid rgba(148, 197, 255, 0.14); padding-bottom: 13px;
+  }
+  .problem-title { font-size: 21px; font-weight: 800; line-height: 1.35; color: #ffffff; }
+  .meta-tags { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
+  .tag-pill {
+    font-size: 12px; padding: 3px 10px; border-radius: var(--radius-pill);
+    background: rgba(148, 163, 184, 0.16); border: 1px solid rgba(148, 163, 184, 0.26); color: #e2e8f0;
+  }
+  .tag-pill.cause { background: rgba(245, 158, 11, 0.18); border-color: rgba(251, 191, 36, 0.55); color: #fde68a; font-weight: 700; }
+  .tag-pill.diff { background: rgba(167, 139, 250, 0.18); border-color: rgba(167, 139, 250, 0.45); color: #ddd6fe; }
+
+  .stem-box {
+    background: rgba(15, 34, 64, 0.75); border: 1px solid rgba(125, 211, 252, 0.26);
+    border-radius: 14px; padding: 17px 20px; font-size: 15.5px; line-height: 1.75; color: #f8fafc;
+  }
+
+  .figure-wrap {
+    margin-top: 13px; padding: 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.97);
+    color: #0f172a; display: flex; justify-content: center; align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  .figure-wrap svg { max-width: 100%; height: auto; max-height: 210px; }
+  .photo-archive { max-width: 100%; max-height: 240px; border-radius: 8px; border: 1px solid #cbd5e1; cursor: zoom-in; }
+
+  .options-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 9px; margin-top: 13px; }
+  .opt-chip { background: rgba(7, 18, 36, 0.65); border: 1px solid rgba(148, 197, 255, 0.22); border-radius: 10px; padding: 9px 13px; font-size: 14px; color: #e2e8f0; }
+
+  .compare-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+  .callout { border-radius: 14px; padding: 14px 17px; line-height: 1.66; font-size: 14px; }
+  .callout.danger { background: rgba(244, 63, 94, 0.12); border: 1px solid rgba(251, 113, 133, 0.42); }
+  .callout.success { background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(52, 211, 153, 0.42); }
+  .callout.gold { background: rgba(245, 158, 11, 0.13); border: 1px solid rgba(251, 191, 36, 0.48); }
+  .callout.info { background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.36); }
+  .callout-label { font-size: 12px; font-weight: 800; letter-spacing: 0.05em; margin-bottom: 5px; display: flex; align-items: center; gap: 6px; }
+  .callout.danger .callout-label { color: #fda4af; }
+  .callout.success .callout-label { color: #6ee7b7; }
+  .callout.gold .callout-label { color: #fcd34d; }
+  .callout.info .callout-label { color: #7dd3fc; }
+
+  .spotlight-box {
+    background: linear-gradient(145deg, rgba(20, 48, 92, 0.86), rgba(10, 25, 50, 0.9));
+    border: 1px solid rgba(251, 191, 36, 0.48); border-radius: 16px; padding: 22px 24px;
+    display: flex; flex-direction: column; gap: 13px;
+  }
+  .spotlight-title { font-size: 20px; font-weight: 800; color: #fef3c7; }
+  .spotlight-summary { font-size: 15.5px; font-weight: 600; color: #7dd3fc; line-height: 1.6; }
+  .spotlight-detail { font-size: 14.5px; line-height: 1.82; color: #e2e8f0; }
+
+  .step-list { display: flex; flex-direction: column; gap: 12px; }
+  .step-item { background: rgba(15, 34, 64, 0.72); border: 1px solid rgba(147, 197, 253, 0.22); border-radius: 14px; padding: 14px 17px; }
+  .step-item.focused { border-color: rgba(251, 191, 36, 0.78); box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.3); }
+  .step-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 7px; flex-wrap: wrap; }
+  .step-num { font-weight: 800; color: #fbbf24; font-size: 15px; }
+  .scoring-badge { font-size: 12px; font-weight: 700; color: #6ee7b7; background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(52, 211, 153, 0.4); padding: 2px 10px; border-radius: var(--radius-pill); }
+  .step-action { font-size: 14.5px; line-height: 1.75; color: #f8fafc; }
+  .step-checkpoint { margin-top: 9px; padding: 8px 12px; border-radius: 10px; background: rgba(244, 63, 94, 0.13); border-left: 3px solid #fb7185; font-size: 13px; color: #fecdd3; }
+
+  .mnemonic-banner {
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.22), rgba(56, 189, 248, 0.14));
+    border: 1px solid rgba(251, 191, 36, 0.65); border-radius: 16px; padding: 20px 22px; text-align: center;
+  }
+  .mnemonic-banner .kicker { font-size: 12px; font-weight: 800; letter-spacing: 0.12em; color: #fcd34d; margin-bottom: 8px; }
+  .mnemonic-banner .quote { font-size: 19px; font-weight: 800; line-height: 1.55; color: #ffffff; }
+
+  .vs-table { width: 100%; border-collapse: collapse; overflow: hidden; border-radius: 14px; border: 1px solid rgba(147, 197, 253, 0.22); }
+  .vs-table th, .vs-table td { padding: 12px 14px; text-align: left; border-bottom: 1px solid rgba(147, 197, 253, 0.14); font-size: 13.5px; line-height: 1.6; }
+  .vs-table th { background: rgba(15, 35, 66, 0.9); color: #93c5fd; font-weight: 700; }
+  .vs-table td.wrong-col { color: #fecdd3; background: rgba(244, 63, 94, 0.06); }
+  .vs-table td.right-col { color: #d1fae5; background: rgba(16, 185, 129, 0.06); }
+
+  .countdown-pill {
+    display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: var(--radius-pill);
+    background: rgba(245, 158, 11, 0.18); border: 1px solid rgba(251, 191, 36, 0.72);
+    color: #fef3c7; font-weight: 800; font-size: 15px; box-shadow: 0 0 18px rgba(245, 158, 11, 0.28);
+  }
+  .countdown-pill.urgent { background: rgba(244, 63, 94, 0.26); border-color: #fb7185; color: #ffe4e6; animation: pulseUrgent 0.65s infinite alternate; }
+  @keyframes pulseUrgent { from { transform: scale(1); } to { transform: scale(1.045); } }
+
+  .quiz-options { display: flex; flex-direction: column; gap: 10px; }
+  .quiz-opt-btn {
+    width: 100%; text-align: left; background: rgba(17, 27, 45, 0.85); border: 1px solid rgba(147, 197, 253, 0.28);
+    border-radius: 12px; padding: 13px 17px; color: #f8fafc; font-size: 15px; line-height: 1.5;
+    cursor: pointer; font-family: var(--font-sans); transition: all 0.2s ease;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .quiz-opt-btn:hover:not(:disabled) { border-color: var(--gold); background: rgba(30, 48, 78, 0.94); transform: translateX(4px); }
+  .quiz-opt-btn.correct { background: rgba(16, 185, 129, 0.22); border-color: #34d399; color: #ecfdf5; font-weight: 700; }
+  .quiz-opt-btn.wrong { background: rgba(244, 63, 94, 0.22); border-color: #fb7185; color: #fff1f2; }
+
+  .mastery-btns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .rate-btn {
+    border-radius: 14px; padding: 15px 14px; border: 1px solid rgba(148, 197, 255, 0.25);
+    background: rgba(15, 34, 64, 0.72); color: var(--text-main); cursor: pointer;
+    text-align: left; font-family: var(--font-sans); transition: all 0.2s ease;
+  }
+  .rate-btn:hover { transform: translateY(-2px); }
+  .rate-btn.pass:hover, .rate-btn.pass.selected { border-color: #34d399; background: rgba(16, 185, 129, 0.22); }
+  .rate-btn.hint:hover, .rate-btn.hint.selected { border-color: #fbbf24; background: rgba(245, 158, 11, 0.22); }
+  .rate-btn.fail:hover, .rate-btn.fail.selected { border-color: #fb7185; background: rgba(244, 63, 94, 0.22); }
+  .rate-title { font-size: 15px; font-weight: 800; margin-bottom: 4px; }
+  .rate-sub { font-size: 12px; color: var(--text-sub); line-height: 1.5; }
+
+  .cli-box {
+    background: rgba(4, 10, 22, 0.85); border: 1px solid rgba(147, 197, 253, 0.25);
+    border-radius: 10px; padding: 10px 13px; font-family: var(--font-mono); font-size: 12px;
+    color: #7dd3fc; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  }
+
+  /* Bottom Subtitle & Nav */
+  .bottom-bar {
+    position: sticky; bottom: 0; z-index: 30;
+    padding: 12px 24px 15px;
+    background: linear-gradient(180deg, rgba(7, 17, 34, 0.2) 0%, rgba(5, 12, 24, 0.96) 38%);
+    backdrop-filter: blur(12px); border-top: 1px solid rgba(148, 197, 255, 0.14);
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px;
+  }
+
+  .subtitle-box {
+    text-align: center; padding: 8px 18px; border-radius: var(--radius-pill);
+    background: rgba(4, 10, 22, 0.78); border: 1px solid rgba(148, 197, 255, 0.2);
+    display: inline-flex; align-items: center; justify-content: center; gap: 10px; margin: 0 auto; max-width: 100%;
+  }
+
+  .wave-eq { display: inline-flex; align-items: flex-end; gap: 2.5px; height: 14px; flex-shrink: 0; }
+  .wave-eq span { width: 3px; border-radius: 2px; background: var(--gold); animation: eqBar 1.1s ease-in-out infinite alternate; }
+  .wave-eq span:nth-child(1) { height: 6px; animation-delay: 0s; }
+  .wave-eq span:nth-child(2) { height: 13px; animation-delay: 0.2s; }
+  .wave-eq span:nth-child(3) { height: 9px; animation-delay: 0.4s; }
+  @keyframes eqBar { from { transform: scaleY(0.4); opacity: 0.65; } to { transform: scaleY(1); opacity: 1; } }
+
+  .subtitle-text { font-size: 16px; font-weight: 700; letter-spacing: 0.03em; color: #ffffff; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85); line-height: 1.45; }
+
+  .nav-btn {
+    background: rgba(20, 44, 82, 0.88); color: #f8fafc;
+    border: 1px solid rgba(125, 211, 252, 0.35); border-radius: var(--radius-pill);
+    padding: 9px 19px; font-size: 14px; font-weight: 700; cursor: pointer;
+    font-family: var(--font-sans); transition: all 0.2s ease; white-space: nowrap;
+  }
+  .nav-btn:hover:not(:disabled) { background: linear-gradient(90deg, #0284c7, #0ea5e9); border-color: #bae6fd; }
+  .nav-btn.primary { background: linear-gradient(90deg, #f59e0b, #fbbf24); border-color: #fef3c7; color: #0f172a; }
+  .nav-btn:disabled { opacity: 0.38; cursor: not-allowed; }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 60;
+    background: rgba(2, 6, 16, 0.82); backdrop-filter: blur(7px);
+    display: none; align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-panel {
+    width: 100%; max-width: 820px; max-height: 92vh; overflow-y: auto;
+    background: #0c1b36; border: 1px solid rgba(147, 197, 253, 0.34);
+    border-radius: 18px; padding: 22px 24px; box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+  }
+  .modal-panel.wide { max-width: 1080px; }
+  .modal-head {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    margin-bottom: 14px; border-bottom: 1px solid rgba(147, 197, 253, 0.16); padding-bottom: 12px; flex-wrap: wrap;
+  }
+
+  /* Photo Upload & Smart OCR Zone */
+  .upload-zone {
+    border: 2px dashed rgba(56, 189, 248, 0.55); border-radius: 14px;
+    background: rgba(14, 34, 68, 0.62); padding: 16px; text-align: center;
+    transition: all 0.2s ease; cursor: pointer; margin-bottom: 14px;
+  }
+  .upload-zone.dragover { border-color: #fbbf24; background: rgba(245, 158, 11, 0.14); }
+  .upload-preview-row { display: flex; gap: 14px; align-items: center; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
+  .upload-preview-img { max-height: 150px; max-width: 260px; border-radius: 8px; border: 1px solid rgba(147, 197, 253, 0.4); object-fit: contain; background: #fff; }
+  .ocr-status {
+    margin-top: 10px; padding: 10px 13px; border-radius: 10px; font-size: 13px; text-align: left;
+    background: rgba(7, 17, 34, 0.85); border: 1px solid rgba(56, 189, 248, 0.3); color: #bae6fd; display: none;
+  }
+  .ocr-status.show { display: block; }
+  .ocr-status.ok { border-color: rgba(52, 211, 153, 0.55); color: #a7f3d0; }
+  .ocr-status.warn { border-color: rgba(251, 191, 36, 0.6); color: #fde68a; }
+  .api-config-box {
+    background: rgba(7, 17, 34, 0.72); border: 1px solid rgba(147, 197, 253, 0.2);
+    border-radius: 10px; padding: 12px; margin-bottom: 14px;
+  }
+
+  .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
+  .form-field { display: flex; flex-direction: column; gap: 5px; }
+  .form-field.full { grid-column: 1 / -1; }
+  .form-field label { font-size: 12px; font-weight: 700; color: #93c5fd; }
+  .form-field input, .form-field select, .form-field textarea {
+    background: rgba(7, 17, 34, 0.88); color: #f8fafc;
+    border: 1px solid rgba(147, 197, 253, 0.28); border-radius: 8px;
+    padding: 8px 11px; font-size: 13.5px; font-family: var(--font-sans);
+  }
+  .form-field textarea { min-height: 64px; resize: vertical; }
+  .form-err { color: #fda4af; font-size: 12.5px; margin-top: 8px; display: none; }
+
+  /* Question Bank Dashboard */
+  .kpi-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .kpi-card { background: rgba(15, 34, 64, 0.78); border: 1px solid rgba(147, 197, 253, 0.24); border-radius: 12px; padding: 12px 14px; }
+  .kpi-num { font-size: 22px; font-weight: 800; color: #fbbf24; font-family: var(--font-mono); }
+  .kpi-lbl { font-size: 12px; color: #94a3b8; margin-top: 2px; }
+
+  .filter-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center; }
+  .chip-btn {
+    padding: 5px 11px; border-radius: var(--radius-pill); font-size: 12px; font-weight: 600;
+    background: rgba(15, 34, 64, 0.75); border: 1px solid rgba(147, 197, 253, 0.26); color: #cbd5e1; cursor: pointer;
+    font-family: var(--font-sans); transition: all 0.15s ease;
+  }
+  .chip-btn.active { background: rgba(56, 189, 248, 0.24); border-color: #38bdf8; color: #ffffff; }
+  .chip-btn.gold.active { background: rgba(245, 158, 11, 0.26); border-color: #fbbf24; color: #fef3c7; }
+  .search-input {
+    flex: 1 1 200px; background: rgba(7, 17, 34, 0.88); color: #f8fafc;
+    border: 1px solid rgba(147, 197, 253, 0.3); border-radius: 8px; padding: 6px 12px; font-size: 13px;
+  }
+
+  .bank-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 11px; max-height: 50vh; overflow-y: auto; padding-right: 4px; }
+  .bank-item {
+    background: rgba(15, 34, 64, 0.75); border: 1px solid rgba(147, 197, 253, 0.22);
+    border-radius: 12px; padding: 13px 14px; cursor: pointer; transition: all 0.18s ease;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .bank-item:hover { border-color: #fbbf24; transform: translateY(-2px); background: rgba(24, 52, 96, 0.9); }
+  .bank-item.current { border-color: #38bdf8; box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.45); }
+
+  /* A4 Print Overlay */
+  .retest-overlay { display: none; background: #f1f5f9; color: #0f172a; min-height: 100vh; padding: 18px; }
+  .retest-overlay.open { display: block; }
+  .retest-sheet { max-width: 210mm; margin: 12px auto; background: #ffffff; padding: 16mm 15mm; border-radius: 8px; box-shadow: 0 10px 30px rgba(15, 23, 42, 0.1); }
+  .retest-q { border: 1px solid #cbd5e1; border-radius: 8px; padding: 13px 15px; margin-bottom: 14px; break-inside: avoid; }
+  .retest-lines {
+    margin-top: 10px; min-height: 88px; border: 1px dashed #94a3b8; border-radius: 6px; padding: 8px;
+    color: #94a3b8; font-size: 11.5px;
+    background-image: linear-gradient(to bottom, transparent 25px, #e2e8f0 26px); background-size: 100% 26px;
+  }
+  .retest-key { page-break-before: always; break-before: page; margin-top: 22px; padding-top: 14px; border-top: 2px solid #0f172a; }
+
+  @media (max-width: 960px) {
+    .stage-grid { grid-template-columns: 1fr; padding: 14px; }
+    .compare-two, .mastery-btns, .form-grid, .kpi-row { grid-template-columns: 1fr; }
+    .bottom-bar { grid-template-columns: 1fr; gap: 10px; padding: 12px 14px; }
+    .nav-btn { width: 100%; }
+  }
+
+  @media print {
+    .no-print { display: none !important; }
+    body { background: #ffffff !important; color: #0f172a !important; }
+    .retest-overlay.open { padding: 0; background: #ffffff; }
+    .retest-sheet { margin: 0; padding: 0; box-shadow: none; max-width: none; }
+  }
+</style>
+</head>
+<body>
+<div id="app" class="studio-shell">
+  <header class="top-bar no-print">
+    <div class="brand-cluster">
+      <span id="courseBadge" class="course-badge"></span>
+      <span class="divider-dot"></span>
+      <div id="stageHeading" class="stage-heading"></div>
+    </div>
+    <div class="progress-cluster">
+      <div id="pillTrack" class="pill-track" role="tablist" aria-label="课堂六步进度"></div>
+      <select id="deckSelect" class="deck-select" aria-label="切换错题"></select>
+      <button id="bankBtn" class="icon-btn sky" type="button">📚 全科题库</button>
+      <button id="addBtn" class="icon-btn accent" type="button">📷 传图识错题</button>
+      <button id="ttsBtn" class="icon-btn" type="button" title="开关浏览器中文语音口播">🔇 播报</button>
+      <button id="retestBtn" class="icon-btn" type="button">🖨 A4重做卷</button>
+    </div>
+  </header>
+
+  <main class="stage-grid">
+    <aside id="leftRail" class="left-rail"></aside>
+    <section id="mainStage" class="main-stage"></section>
+  </main>
+
+  <footer class="bottom-bar no-print">
+    <button id="prevBtn" class="nav-btn" type="button">← 上一节</button>
+    <div class="subtitle-box">
+      <span class="wave-eq" aria-hidden="true"><span></span><span></span><span></span></span>
+      <span id="subtitleText" class="subtitle-text"></span>
+    </div>
+    <button id="nextBtn" class="nav-btn primary" type="button">下一节 →</button>
+  </footer>
+</div>
+
+<!-- 1. Complete 18-Subject Bank & Analytics Dashboard Modal -->
+<div id="bankModal" class="modal-backdrop no-print" role="dialog" aria-modal="true" aria-label="全科题库总览">
+  <div class="modal-panel wide">
+    <div class="modal-head">
+      <div>
+        <h3 style="font-size:18px;color:#fbbf24;">📚 初高中全科错题库总览与学情统计</h3>
+        <div style="font-size:12px;color:#94a3b8;margin-top:2px;">覆盖初中九科 + 高中九科高频母题，支持筛选、搜索、导入导出及本地持久化复盘</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button id="importJsonBtn" class="icon-btn" type="button">📥 导入 JSON</button>
+        <input id="importJsonFile" type="file" accept="application/json,.json" style="display:none;" />
+        <button id="exportJsonBtn" class="icon-btn" type="button">📤 导出题库</button>
+        <button id="closeBankBtn" class="icon-btn" type="button">关闭 ✕</button>
+      </div>
+    </div>
+    <div id="kpiRow" class="kpi-row"></div>
+    <div id="stageFilters" class="filter-bar"></div>
+    <div id="subjectFilters" class="filter-bar"></div>
+    <div class="filter-bar">
+      <input id="bankSearch" class="search-input" type="search" placeholder="🔍 搜索考点、题干、错因标签（如：判别式 / 摩擦力 / SO₃ / 非谓语 / 财政）..." />
+      <button id="printFilteredBtn" class="icon-btn accent" type="button">🖨 打印当前筛选重做卷</button>
+    </div>
+    <div id="bankGrid" class="bank-grid"></div>
+  </div>
+</div>
+
+<!-- 2. Intelligent Photo Upload + Dual-Engine OCR & Add Mistake Modal -->
+<div id="addModal" class="modal-backdrop no-print" role="dialog" aria-modal="true" aria-label="拍照上传错题智能识别与录入">
+  <div class="modal-panel">
+    <div class="modal-head">
+      <div>
+        <h3 style="font-size:17px;color:#fbbf24;">📷 拍照 / 传图智能识别 · 智能记录新错题</h3>
+        <div style="font-size:12px;color:#94a3b8;margin-top:2px;">支持点击选图、拖拽图片、手机拍照或 Ctrl+V 直接粘贴截图；识别后自动归档原图与 6/6 互动课件</div>
+      </div>
+      <button id="closeModalBtn" class="icon-btn" type="button">关闭 ✕</button>
+    </div>
+
+    <!-- Image Upload Zone -->
+    <div id="uploadZone" class="upload-zone">
+      <input id="photoInput" type="file" accept="image/*" capture="environment" style="display:none;" />
+      <div style="font-size:14.5px;font-weight:700;color:#e0f2fe;">📤 点击上传 / 拖入错题照片 / 直接按 <kbd style="padding:1px 6px;border-radius:4px;background:#1e3a5f;border:1px solid #38bdf8;">Ctrl+V</kbd> 粘贴截图</div>
+      <div style="font-size:12px;color:#94a3b8;margin-top:5px;">支持作业拍照、试卷截图、手写批改红叉图（自动压缩高清存档）</div>
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:11px;">
+        <button id="pickPhotoBtn" class="icon-btn sky" type="button">选择/拍摄错题照片</button>
+        <button id="demoPhotoBtn" class="icon-btn" type="button">✨ 生成模拟手写错题图测试识别</button>
+        <button id="clearPhotoBtn" class="icon-btn" type="button" style="display:none;">清除图片</button>
+      </div>
+      <div id="uploadPreviewRow" class="upload-preview-row" style="display:none;">
+        <img id="uploadPreviewImg" class="upload-preview-img" alt="上传错题预览" />
+        <div style="text-align:left;display:flex;flex-direction:column;gap:8px;">
+          <div id="uploadMeta" style="font-size:12px;color:#cbd5e1;"></div>
+          <button id="runAiVisionBtn" class="nav-btn primary" type="button" style="padding:8px 14px;font-size:13px;">🤖 AI 视觉大模型一键全诊断（需配置Key）</button>
+          <button id="runLocalOcrBtn" class="icon-btn sky" type="button" style="padding:8px 14px;">⚡ 零 Key 本地智能 OCR 识图 + 自动归科</button>
+        </div>
+      </div>
+      <div id="ocrStatus" class="ocr-status"></div>
+    </div>
+
+    <!-- Optional Vision API Settings (Stored locally in browser localStorage only) -->
+    <details class="api-config-box">
+      <summary style="cursor:pointer;font-size:12.5px;font-weight:700;color:#7dd3fc;">⚙ 配置 AI 视觉大模型（Gemini / OpenAI 兼容，Key 仅存您本地浏览器，绝不上传第三方）</summary>
+      <div class="form-grid" style="margin-top:10px;">
+        <div class="form-field">
+          <label>接口协议</label>
+          <select id="visionProvider">
+            <option value="openai">OpenAI 兼容接口（GPT-4o / Qwen-VL / 硅基流动 / 中转）</option>
+            <option value="gemini">Google Gemini API（gemini-2.5-flash）</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label>模型名称</label>
+          <input id="visionModel" placeholder="例如：gpt-4o-mini / Qwen/Qwen2.5-VL-72B-Instruct / gemini-2.5-flash" />
+        </div>
+        <div class="form-field">
+          <label>API Base URL（Gemini 可留空默认官方）</label>
+          <input id="visionEndpoint" placeholder="https://api.openai.com/v1/chat/completions" />
+        </div>
+        <div class="form-field">
+          <label>API Key（仅存本机 localStorage）</label>
+          <input id="visionApiKey" type="password" placeholder="sk-... 或 AIza..." />
+        </div>
+        <div class="form-field full" style="flex-direction:row;justify-content:flex-end;gap:8px;">
+          <button id="saveVisionCfgBtn" class="icon-btn sky" type="button">保存本地配置</button>
+        </div>
+      </div>
+    </details>
+
+    <form id="addForm" class="form-grid">
+      <div class="form-field">
+        <label>学段与年级</label>
+        <select name="grade">
+          <option value="初中·七年级">初中·七年级</option>
+          <option value="初中·八年级">初中·八年级</option>
+          <option value="初中·九年级" selected>初中·九年级</option>
+          <option value="高中·高一">高中·高一</option>
+          <option value="高中·高二">高中·高二</option>
+          <option value="高中·高三">高中·高三</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label>学科</label>
+        <select name="subject">
+          <option value="数学">数学</option><option value="物理">物理</option><option value="化学">化学</option>
+          <option value="生物">生物</option><option value="英语">英语</option><option value="语文">语文</option>
+          <option value="道德与法治">道德与法治</option><option value="政治">政治</option>
+          <option value="历史">历史</option><option value="地理">地理</option>
+        </select>
+      </div>
+      <div class="form-field full">
+        <label>错题考点标题 *</label>
+        <input name="title" required placeholder="上传图片后自动识别填充，也可手工微调" />
+      </div>
+      <div class="form-field full">
+        <label>原题题干与选项 *</label>
+        <textarea name="stem" required placeholder="拍照/传图识别后自动填入原题，也可直接粘贴文字"></textarea>
+      </div>
+      <div class="form-field">
+        <label>我的误答 *</label>
+        <input name="student_answer" required placeholder="例如：选了 A / 漏写 k≠1" />
+      </div>
+      <div class="form-field">
+        <label>正确答案 *</label>
+        <input name="correct_answer" required placeholder="例如：C. k ≤ 2 且 k ≠ 1" />
+      </div>
+      <div class="form-field">
+        <label>六维错因定位（禁止填“粗心”）*</label>
+        <select name="root_cause_code">
+          <option value="CONSTRAINT_BLINDNESS">审题漏条件（隐含条件未挖掘）</option>
+          <option value="CONCEPT_CONFUSION">概念混淆（定义/定理边界不清）</option>
+          <option value="MODEL_TRANSFER_GAP">模型迁移断层（未认出母题模型）</option>
+          <option value="REASONING_BREAKPOINT">逻辑推导卡点（关键一步转化断裂）</option>
+          <option value="CALCULATION_EXPRESSION">运算与规范失分（符号/采分点漏写）</option>
+          <option value="COGNITIVE_TRAP">思维定式陷阱（被干扰项带偏）</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label>难度</label>
+        <select name="difficulty">
+          <option value="基础">基础</option><option value="中档" selected>中档</option><option value="压轴">压轴</option>
+        </select>
+      </div>
+      <div class="form-field full">
+        <label>致命断点（具体到漏了哪个条件/错在哪一步，≥8字）*</label>
+        <input name="fatal_breakpoint" required placeholder="拒绝“粗心”，请精准写明具体断点" />
+      </div>
+      <div class="form-field full">
+        <label>规范解题步骤（每行一步）*</label>
+        <textarea name="steps" required placeholder="第一步：提取隐含条件...&#10;第二步：列方程/定律规范求解并验算..."></textarea>
+      </div>
+      <div class="form-field full">
+        <label>一句话避坑口诀 *</label>
+        <input name="mnemonic" required placeholder="例如：含参二次方程先查系数不为零，再判等号画数轴" />
+      </div>
+      <div class="form-field full">
+        <div id="formErr" class="form-err"></div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:8px;">
+          <button type="button" id="cancelModalBtn" class="icon-btn">取消</button>
+          <button type="submit" class="nav-btn primary" style="padding:8px 18px;">✓ 智能入库并进入 6/6 课堂</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 3. Built-in A4 Blank Re-Test Sheet View -->
+<div id="retestOverlay" class="retest-overlay">
+  <div class="no-print" style="max-width:210mm;margin:0 auto 12px;display:flex;justify-content:space-between;align-items:center;background:#0f172a;color:#fff;padding:10px 16px;border-radius:10px;flex-wrap:wrap;gap:8px;">
+    <span id="retestBannerTitle">A4 考前空白重做卷（已隐藏解析与误答，附页提供参考答案）</span>
+    <div style="display:flex;gap:8px;">
+      <button id="doPrintRetestBtn" class="icon-btn accent" type="button">🖨 立即打印 / 存为PDF</button>
+      <button id="closeRetestBtn" class="icon-btn" type="button">← 返回深色互动课堂</button>
+    </div>
+  </div>
+  <div id="retestSheet" class="retest-sheet"></div>
+</div>
+
+<script id="classroom-data" type="application/json">{"deckTitle":"初高中全科错题深度学习互动课堂（初中9科 + 高中9科 · 支持拍照识图）","generatedAt":"2026-12-30","rootCauses":{"CONCEPT_CONFUSION":{"code":"CONCEPT_CONFUSION","label":"概念混淆","color":"#38bdf8","short":"定义/定理/适用条件混淆"},"CONSTRAINT_BLINDNESS":{"code":"CONSTRAINT_BLINDNESS","label":"审题漏条件","color":"#f59e0b","short":"隐含约束/限定词未挖掘"},"MODEL_TRANSFER_GAP":{"code":"MODEL_TRANSFER_GAP","label":"模型迁移断层","color":"#a78bfa","short":"背了公式但未识别母题模型"},"REASONING_BREAKPOINT":{"code":"REASONING_BREAKPOINT","label":"逻辑推导卡点","color":"#fb7185","short":"关键转化/辅助线/受力/推理断裂"},"CALCULATION_EXPRESSION":{"code":"CALCULATION_EXPRESSION","label":"运算与规范失分","color":"#f97316","short":"符号/换算失误或中高考采分点漏写"},"COGNITIVE_TRAP":{"code":"COGNITIVE_TRAP","label":"思维定式陷阱","color":"#ec4899","short":"被高频干扰项或伪直觉带偏"}},"masteryLabels":["0·新录入","1·初懂思路","2·独立做对","3·变式通关","4·掌握归档"],"records":[{"id":"CZ-MATH-001","created_at":"2026-12-30T05:39:29.241Z","updated_at":"2026-12-30T05:39:29.241Z","stage":"初中","grade":"初中·九年级","subject":"数学","title":"一元二次方程含参判别式与隐含条件陷阱","source":"中考数学高频母题 · 一元二次方程","difficulty":"中档","exam_tags":["一元二次方程","判别式Δ","二次项系数非零","中考高频"],"question":{"stem":"关于 x 的一元二次方程 (k - 1)x² - 2x + 1 = 0 有两个实数根，则 k 的取值范围是（ ）","options":["A. k ≤ 2","B. k \u003c 2","C. k ≤ 2 且 k ≠ 1","D. k \u003c 2 且 k ≠ 1"],"correct_answer":"C. k ≤ 2 且 k ≠ 1","student_answer":"A. k ≤ 2","student_thought":"看到有两个实数根就直接列了 Δ = (-2)² - 4(k-1)·1 ≥ 0，解得 k ≤ 2，没有管二次项系数，选了 A。","figure_svg":"\u003csvg viewBox=\"0 0 380 145\" xmlns=\"http://www.w3.org/2000/svg\"\u003e\u003crect width=\"380\" height=\"145\" rx=\"10\" fill=\"#ffffff\"/\u003e\u003cline x1=\"28\" y1=\"88\" x2=\"346\" y2=\"88\" stroke=\"#0f172a\" stroke-width=\"2\"/\u003e\u003cpolygon points=\"346,84 356,88 346,92\" fill=\"#0f172a\"/\u003e\u003ctext x=\"354\" y=\"108\" font-size=\"13\" font-weight=\"bold\" fill=\"#0f172a\"\u003ek\u003c/text\u003e\u003ccircle cx=\"185\" cy=\"88\" r=\"6\" fill=\"#ffffff\" stroke=\"#e11d48\" stroke-width=\"2.5\"/\u003e\u003ctext x=\"180\" y=\"112\" font-size=\"13\" font-weight=\"bold\" fill=\"#e11d48\"\u003e1\u003c/text\u003e\u003ctext x=\"142\" y=\"132\" font-size=\"11\" fill=\"#e11d48\"\u003e挖空 k≠1 (a≠0)\u003c/text\u003e\u003ccircle cx=\"268\" cy=\"88\" r=\"5.5\" fill=\"#0284c7\"/\u003e\u003ctext x=\"263\" y=\"112\" font-size=\"13\" font-weight=\"bold\" fill=\"#0284c7\"\u003e2\u003c/text\u003e\u003ctext x=\"236\" y=\"132\" font-size=\"11\" fill=\"#0284c7\"\u003e实心 k≤2 (Δ≥0)\u003c/text\u003e\u003cpath d=\"M 268 88 L 268 44 L 44 44\" fill=\"none\" stroke=\"#0284c7\" stroke-width=\"2.5\"/\u003e\u003ccircle cx=\"185\" cy=\"44\" r=\"5\" fill=\"#ffffff\" stroke=\"#e11d48\" stroke-width=\"2.5\"/\u003e\u003ctext x=\"58\" y=\"32\" font-size=\"12\" font-weight=\"bold\" fill=\"#0369a1\"\u003e数轴交集：k ≤ 2 且 k ≠ 1（两把安全锁同时扣紧）\u003c/text\u003e\u003c/svg\u003e","image_data_url":""},"diagnosis":{"root_cause_code":"CONSTRAINT_BLINDNESS","root_cause_label":"审题漏条件","secondary_codes":["CONCEPT_CONFUSION"],"fatal_breakpoint":"忽略了题干关键词「一元二次方程」隐含的硬约束：二次项系数 k - 1 ≠ 0（即 k ≠ 1），导致漏挖 k = 1。","cognitive_inversion":"只要看到「关于 x 的一元二次方程」含参求范围，第一秒先锁死「二次项系数 ≠ 0」，再辨「两个实数根（Δ ≥ 0）」与「两个不相等实数根（Δ \u003e 0）」。","scoring_alert":"中考填空/解答题漏写 k ≠ 1 通常直接扣去一半以上步骤分。"},"knowledge_cards":[{"tag":"隐含条件锁","title":"一元二次方程定义红线","summary":"ax² + bx + c = 0 为一元二次方程的前提是 a ≠ 0","detail":"当 k = 1 时方程退化为 -2x + 1 = 0（一元一次方程），不再是一元二次方程，因此必须强制挖去 k = 1。","subtitle":"看到「一元二次方程」六个字，第一步永远是先锁死二次项系数不为零！"},{"tag":"边界等号锁","title":"「两个实根」vs「两个不等实根」","summary":"「有两个实数根」含相等重根，必须用 Δ ≥ 0","detail":"「不相等实数根」用 Δ \u003e 0；「相等实数根」用 Δ = 0；「有两个实数根」允许相等，必须带等号 Δ ≥ 0。","subtitle":"差「不相等」三个字，等号去留完全不同，审题必须逐字划圈！"},{"tag":"防套路对比","title":"「方程」vs「一元二次方程」","summary":"若删去「一元二次」，需分类讨论 a = 0 与 a ≠ 0 并取并集","detail":"无「一元二次」限定时，a = 0 退化为一次方程若仍有解则合法，不能直接挖掉该点。","subtitle":"题干有没有「一元二次」四个字，决定了是挖点还是分类讨论！"}],"solution_steps":[{"step_no":1,"title":"先手锁定定义隐含条件","action":"由题干「一元二次方程」得二次项系数 k - 1 ≠ 0，解得 k ≠ 1。","checkpoint":"易错红灯：写在草稿第一行，别等算完 Δ 再想起来补。","scoring_point":"中考采分点 +1 分"},{"step_no":2,"title":"列根的判别式不等式","action":"由「有两个实数根」得 Δ = (-2)² - 4(k - 1)·1 = 8 - 4k ≥ 0，解得 k ≤ 2。","checkpoint":"去括号注意符号：-4(k - 1) = -4k + 4。","scoring_point":"中考采分点 +2 分"},{"step_no":3,"title":"画数轴取交集定范围","action":"联立 k ≠ 1 与 k ≤ 2，因 1 在 k ≤ 2 内部，取交集得 k ≤ 2 且 k ≠ 1，选 C。","checkpoint":"核对挖空点是否落在区间内。","scoring_point":"中考采分点 +1 分"}],"pitfall_rule":{"mnemonic":"含参二次方程三连查：一查系数不为零，二辨「有根」含等号，三画数轴取交集。","wrong_vs_right":[{"dimension":"二次项系数","wrong":"直接代 Δ 公式忽略 k = 1 退化","right":"动笔先写 k - 1 ≠ 0 ⇒ k ≠ 1"},{"dimension":"删去「一元二次」","wrong":"惯性挖掉 a = 0","right":"单独代入 a = 0 检验一次方程是否有根再取并集"}]},"variant_quizzes":[{"tier":"同模迁移","countdown_sec":15,"stem":"关于 x 的一元二次方程 (m + 2)x² - 4x + 2 = 0 有两个不相等的实数根，则 m 的取值范围是（ ）","options":["A. m \u003c 0","B. m ≤ 0","C. m \u003c 0 且 m ≠ -2","D. m ≤ 0 且 m ≠ -2"],"correct_index":2,"explanation":"m + 2 ≠ 0 ⇒ m ≠ -2；「不相等」⇒ Δ = 16 - 8(m + 2) = -8m \u003e 0 ⇒ m \u003c 0。取交集得 m \u003c 0 且 m ≠ -2，选 C。","subtitle":"同学们考考你：换成「不相等实数根」，两把安全锁你都扣齐了吗？"},{"tier":"拔高防坑","countdown_sec":20,"stem":"【高阶反套路】关于 x 的方程 (a - 1)x² - 2x + 1 = 0 有实数根，则 a 的取值范围是（ ）","options":["A. a ≤ 2 且 a ≠ 1","B. a ≤ 2","C. a \u003c 2 且 a ≠ 1","D. a \u003c 2"],"correct_index":1,"explanation":"题干删掉了「一元二次」！当 a = 1 时化为 -2x + 1 = 0 有实根 x = 1/2；当 a ≠ 1 时 Δ ≥ 0 得 a ≤ 2 且 a ≠ 1。合并两类得 a ≤ 2，选 B。","subtitle":"小心反套路！去掉「一元二次」四个字，分类讨论合并才是满分思路！"}],"feynman_prompt":"请用 30 秒脱稿向同桌讲清：为什么加「一元二次」答案要挖掉 k = 1，而去掉「一元二次」反而不挖掉？","subtitles":{"stage1":"这道题真不是粗心，而是掉进了中考最爱埋的「隐含条件」双锁陷阱！","stage2":"三张知识卡打通定义红线、等号边界与分类讨论。","stage3":"先手锁条件再算判别式，步骤分和结果分双稳拿。","stage4":"背牢这句三连查口诀，以后见到含参方程十秒排雷。","stage5":"同学们考考你！倒计时开始，看看这两道分层变式能否全对通关！","stage6":"能脱稿讲清加不加「一元二次」的区别，这道母题就彻底属于你了。"},"review":{"mode":"standard","mastery_level":0,"repetitions":0,"interval_days":1,"ease_factor":2.5,"next_review_at":"2026-12-31","history":[]}},{"id":"CZ-PHY-001","created_at":"2026-12-30T05:39:29.241Z","updated_at":"2026-12-30T05:39:29.241Z","stage":"初中","grade":"初中·九年级","subject":"物理","title":"串联动态电路电压表测对象与 ΔU/ΔI 比值陷阱","source":"中考物理压轴高频 · 欧姆定律动态电路","difficulty":"中档","exam_tags":["动态电路","串联分压","电压表测量对象","ΔU/ΔI等于定值电阻"],"question":{"stem":"如图所示串联电路中，电源电压 U 恒定，R₁ 为定值电阻，R₂ 为滑动变阻器，电压表 V 并联在滑动变阻器 R₂ 两端，电流表 A 测干路电流。当滑片 P 向右移动使 R₂ 接入阻值增大时，关于电流表 A、电压表 V 示数以及 ΔU/ΔI 的变化，说法正确的是（ ）","options":["A. A 变小，V 变小，ΔU/ΔI 变大","B. A 变小，V 变大，ΔU/ΔI 变大","C. A 变小，V 变大，ΔU/ΔI 不变（等于 R₁）","D. A 变大，V 变小，ΔU/ΔI 不变（等于 R₁）"],"correct_answer":"C. A 变小，V 变大，ΔU/ΔI 不变（等于 R₁）","student_answer":"B. A 变小，V 变大，ΔU/ΔI 变大","student_thought":"知道 R₂ 变大导致电流变小、R₂ 分压变大，但把 ΔU/ΔI 错当成了 U₂/I = R₂，以为随 R₂ 增大而变大，选了 B。","figure_svg":"\u003csvg viewBox=\"0 0 380 155\" xmlns=\"http://www.w3.org/2000/svg\"\u003e\u003crect width=\"380\" height=\"155\" rx=\"10\" fill=\"#ffffff\"/\u003e\u003crect x=\"42\" y=\"34\" width=\"296\" height=\"92\" fill=\"none\" stroke=\"#0f172a\" stroke-width=\"2\"/\u003e\u003crect x=\"92\" y=\"22\" width=\"58\" height=\"24\" rx=\"3\" fill=\"#e0f2fe\" stroke=\"#0284c7\" stroke-width=\"2\"/\u003e\u003ctext x=\"112\" y=\"39\" font-size=\"13\" font-weight=\"bold\" fill=\"#0369a1\"\u003eR₁\u003c/text\u003e\u003crect x=\"210\" y=\"22\" width=\"68\" height=\"24\" rx=\"3\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"2\"/\u003e\u003ctext x=\"236\" y=\"39\" font-size=\"13\" font-weight=\"bold\" fill=\"#92400e\"\u003eR₂\u003c/text\u003e\u003cline x1=\"244\" y1=\"8\" x2=\"244\" y2=\"22\" stroke=\"#e11d48\" stroke-width=\"2\"/\u003e\u003cpolygon points=\"240,18 244,24 248,18\" fill=\"#e11d48\"/\u003e\u003ctext x=\"252\" y=\"16\" font-size=\"11\" font-weight=\"bold\" fill=\"#e11d48\"\u003eP→右(R₂↑)\u003c/text\u003e\u003ccircle cx=\"244\" cy=\"78\" r=\"14\" fill=\"#fff1f2\" stroke=\"#e11d48\" stroke-width=\"2\"/\u003e\u003ctext x=\"239\" y=\"83\" font-size=\"13\" font-weight=\"bold\" fill=\"#e11d48\"\u003eV\u003c/text\u003e\u003cline x1=\"196\" y1=\"34\" x2=\"196\" y2=\"78\" stroke=\"#e11d48\" stroke-width=\"1.6\" stroke-dasharray=\"3,2\"/\u003e\u003cline x1=\"196\" y1=\"78\" x2=\"230\" y2=\"78\" stroke=\"#e11d48\" stroke-width=\"1.6\" stroke-dasharray=\"3,2\"/\u003e\u003cline x1=\"292\" y1=\"34\" x2=\"292\" y2=\"78\" stroke=\"#e11d48\" stroke-width=\"1.6\" stroke-dasharray=\"3,2\"/\u003e\u003cline x1=\"258\" y1=\"78\" x2=\"292\" y2=\"78\" stroke=\"#e11d48\" stroke-width=\"1.6\" stroke-dasharray=\"3,2\"/\u003e\u003ccircle cx=\"116\" cy=\"126\" r=\"14\" fill=\"#ecfdf5\" stroke=\"#059669\" stroke-width=\"2\"/\u003e\u003ctext x=\"111\" y=\"131\" font-size=\"13\" font-weight=\"bold\" fill=\"#047857\"\u003eA\u003c/text\u003e\u003crect x=\"218\" y=\"114\" width=\"54\" height=\"24\" rx=\"4\" fill=\"#f1f5f9\" stroke=\"#334155\" stroke-width=\"1.6\"/\u003e\u003ctext x=\"226\" y=\"130\" font-size=\"11.5\" font-weight=\"bold\" fill=\"#0f172a\"\u003eU 恒定\u003c/text\u003e\u003ctext x=\"16\" y=\"149\" font-size=\"11\" font-weight=\"bold\" fill=\"#0369a1\"\u003e核心转换：U₂ = U - U₁ ⇒ |ΔU₂| = |ΔU₁| ⇒ |ΔU₂/ΔI| = R₁（定值不变!）\u003c/text\u003e\u003c/svg\u003e","image_data_url":""},"diagnosis":{"root_cause_code":"CONCEPT_CONFUSION","root_cause_label":"概念混淆","secondary_codes":["MODEL_TRANSFER_GAP"],"fatal_breakpoint":"混淆了「电压与电流的比值 U₂/I = R₂（随滑片增大）」和「电压变化量与电流变化量的比值 |ΔU₂/ΔI| = |ΔU₁/ΔI| = R₁（恒定不变）」。","cognitive_inversion":"串联电路电源电压恒定时，变阻器电压的增量一定等于定值电阻电压的减量（|ΔU₂| = |ΔU₁|）！因此无论是定值还是变阻器，|ΔU/ΔI| 永远等于定值电阻 R₁！","scoring_alert":"中考选择与计算压轴高频考点：混淆 U/I 与 ΔU/ΔI 会直接丢掉关键比值判断分。"},"knowledge_cards":[{"tag":"串反并同","title":"串联分压规律：电阻大、分压大","summary":"R₂ 增大 ⇒ 总电阻 R总 增大 ⇒ 电流 I 减小 ⇒ U₁ = IR₁ 减小 ⇒ U₂ = U - U₁ 增大","detail":"串联电路中滑动变阻器两端电压不能直接用 U₂ = IR₂ 硬猜（I 减小、R₂ 增大反向变化），必须通过 U₂ = U - IR₁ 间接锁定！","subtitle":"变阻器分压别硬乘 I 和 R₂，用总电压减去定值电阻电压一眼就准！"},{"tag":"核心辨析","title":"U₂/I 与 |ΔU₂/ΔI| 的本质区别","summary":"U₂/I = R₂（变大），而 |ΔU₂/ΔI| = |ΔU₁/ΔI| = R₁（不变！）","detail":"因为 U₁ + U₂ = U（常数），所以 ΔU₁ + ΔU₂ = 0，即 |ΔU₂| = |ΔU₁| = R₁·|ΔI|，两边除以 |ΔI| 立刻得到 |ΔU₂/ΔI| = R₁。","subtitle":"看清有没有三角符号 Δ：U₂/I 等于变阻器，ΔU₂/ΔI 等于定值电阻 R₁！"},{"tag":"图像斜率","title":"U-I 图像斜率绝对值即定值电阻","summary":"在 U-I 图像上，R₂ 对应的下降直线斜率绝对值也等于 R₁","detail":"中考常把 R₁ 上升直线与 R₂ 下降直线画在同一坐标图里，两条直线斜率绝对值完全相等，都等于 R₁。","subtitle":"U-I 图里上升线和下降线斜率绝对值完全相同，统统等于 R₁！"}],"solution_steps":[{"step_no":1,"title":"识别串并联与电表对象","action":"去表法判断 R₁ 与 R₂ 串联，电流表 A 测电路电流 I，电压表 V 测滑动变阻器 R₂ 两端电压 U₂。","checkpoint":"电压表相当于断路，电流表相当于导线。","scoring_point":"电路识别 +1 分"},{"step_no":2,"title":"用间接法判断 I 与 U₂ 变化","action":"滑片右移 R₂ 增大 ⇒ R总 增大 ⇒ I = U/(R₁+R₂) 变小；U₁ = IR₁ 变小 ⇒ U₂ = U - U₁ 变大。","checkpoint":"禁止直接由 U₂ = IR₂ 下结论。","scoring_point":"动态分析 +2 分"},{"step_no":3,"title":"推导变化量比值 ΔU₂/ΔI","action":"因电源电压恒定，|ΔU₂| = |ΔU₁| = R₁|ΔI|，故 |ΔU₂/ΔI| = R₁（定值不变），选 C。","checkpoint":"易错红灯：若有 Δ 符号绝不等于 R₂！","scoring_point":"比值规律 +2 分"}],"pitfall_rule":{"mnemonic":"串联动态先看定值：R₂ 增则 I 减 U₂ 增；无 Δ 看自身（U₂/I=R₂），有 Δ 找定值（|ΔU₂/ΔI|=R₁）。","wrong_vs_right":[{"dimension":"U₂ 变化推导","wrong":"直接看 U₂ = IR₂，一增一减瞎猜","right":"转化成 U₂ = U - IR₁，I 减则 U₂ 必增"},{"dimension":"比值含 Δ","wrong":"把 |ΔU₂/ΔI| 误认成变阻器阻值 R₂","right":"恒压串联中 |ΔU₂| = |ΔU₁|，|ΔU₂/ΔI| 恒等于 R₁"}]},"variant_quizzes":[{"tier":"同模迁移","countdown_sec":15,"stem":"在上述串联电路中，若滑片 P 向左移动使 R₂ 接入阻值减小，则 U₂/I 与 |ΔU₂/ΔI| 的变化情况分别是（ ）","options":["A. 均不变","B. 变小、不变","C. 变大、不变","D. 变小、变小"],"correct_index":1,"explanation":"无 Δ 的 U₂/I 就是 R₂ 本身，随滑片左移变小；有 Δ 的 |ΔU₂/ΔI| 恒等于定值电阻 R₁，不变！选 B。","subtitle":"同学们考考你：把 U₂/I 和 ΔU₂/ΔI 放一起考，你能一秒分清吗？"},{"tier":"拔高防坑","countdown_sec":20,"stem":"【定量计算】上述电路中，滑片移动时电流表示数从 0.2 A 变为 0.5 A，测 R₂ 的电压表示数变化了 3 V，则定值电阻 R₁ 的阻值为（ ）","options":["A. 6 Ω","B. 10 Ω","C. 15 Ω","D. 条件不足无法求"],"correct_index":1,"explanation":"直接应用 R₁ = |ΔU₂ / ΔI| = 3 V / (0.5 A - 0.2 A) = 3 / 0.3 = 10 Ω！不需要知道电源电压！选 B。","subtitle":"不用电源电压也能秒算 R₁！用 ΔU₂/ΔI 一招毙命！"}],"feynman_prompt":"请用 30 秒讲给同桌：电压表明明接在滑动变阻器 R₂ 两端，为什么它的 |ΔU₂/ΔI| 算出来的反而是定值电阻 R₁？","subtitles":{"stage1":"中考电学头号丢分陷阱：把变化量比值 ΔU₂/ΔI 错当成了变阻器阻值 R₂！","stage2":"三张卡片彻底分清「无 Δ 看自身，有 Δ 找定值」。","stage3":"用总电压减定值电阻电压，动态电路推导滴水不漏。","stage4":"背下这句口诀，串联动态电路和 U-I 图像题全部秒杀。","stage5":"同学们考考你！一概念一计算，看看你能不能真正玩转 ΔU/ΔI！","stage6":"讲清为什么 |ΔU₂| 永远等于 |ΔU₁|，这道压轴母题就稳了。"},"review":{"mode":"standard","mastery_level":0,"repetitions":0,"interval_days":1,"ease_factor":2.5,"next_review_at":"2026-12-31","history":[]}},{"id":"CZ-CHEM-001","created_at":"2026-12-30T05:39:29.241Z","updated_at":"2026-12-30T05:39:29.241Z","stage":"初中","grade":"初中·九年级","subject":"化学","title":"金属活动性顺序优先置换与滤液滤渣成分判定","source":"中考化学压轴高频 · 金属与盐溶液反应","difficulty":"压轴","exam_tags":["金属活动性顺序","远距离优先反应","滤液滤渣判断","中考压轴"],"question":{"stem":"向一定量 AgNO₃ 和 Cu(NO₃)₂ 的混合溶液中加入一定量铁粉，充分反应后过滤，得到滤渣和滤液。若向滤渣中滴加稀盐酸，有气泡产生，则下列关于滤渣和滤液成分的判断正确的是（ ）","options":["A. 滤渣中一定只有 Fe 和 Ag","B. 滤渣中一定含有 Ag、Cu、Fe 三种金属","C. 滤液中一定含有 Fe(NO₃)₂ 和 Cu(NO₃)₂","D. 滤液中可能含有 AgNO₃"],"correct_answer":"B. 滤渣中一定含有 Ag、Cu、Fe 三种金属","student_answer":"A. 滤渣中一定只有 Fe 和 Ag","student_thought":"知道有气泡说明有铁剩余，铁先置换银，以为铁只把银置换出来了，忘了如果铁有剩余铜也一定早就被置换光了，选了 A。","figure_svg":"\u003csvg viewBox=\"0 0 380 138\" xmlns=\"http://www.w3.org/2000/svg\"\u003e\u003crect width=\"380\" height=\"138\" rx=\"10\" fill=\"#ffffff\"/\u003e\u003ctext x=\"18\" y=\"25\" font-size=\"12.5\" font-weight=\"bold\" fill=\"#0f172a\"\u003e活动性梯度：Fe  \u0026gt;  (H)  \u0026gt;  Cu  \u0026gt;  Ag（先远后近依次置换）\u003c/text\u003e\u003crect x=\"18\" y=\"42\" width=\"106\" height=\"44\" rx=\"6\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"1.8\"/\u003e\u003ctext x=\"26\" y=\"60\" font-size=\"11.5\" font-weight=\"bold\" fill=\"#92400e\"\u003e第1步：置换Ag⁺\u003c/text\u003e\u003ctext x=\"26\" y=\"77\" font-size=\"11\" fill=\"#78350f\"\u003eFe + 2AgNO₃\u003c/text\u003e\u003cpolygon points=\"128,64 140,64 134,58 144,64 134,70\" fill=\"#0284c7\"/\u003e\u003crect x=\"148\" y=\"42\" width=\"106\" height=\"44\" rx=\"6\" fill=\"#e0f2fe\" stroke=\"#0284c7\" stroke-width=\"1.8\"/\u003e\u003ctext x=\"156\" y=\"60\" font-size=\"11.5\" font-weight=\"bold\" fill=\"#0369a1\"\u003e第2步：置换Cu²⁺\u003c/text\u003e\u003ctext x=\"156\" y=\"77\" font-size=\"11\" fill=\"#0c4a6e\"\u003eFe + Cu(NO₃)₂\u003c/text\u003e\u003cpolygon points=\"258,64 270,64 264,58 274,64 264,70\" fill=\"#059669\"/\u003e\u003crect x=\"278\" y=\"42\" width=\"86\" height=\"44\" rx=\"6\" fill=\"#ecfdf5\" stroke=\"#059669\" stroke-width=\"1.8\"/\u003e\u003ctext x=\"286\" y=\"60\" font-size=\"11.5\" font-weight=\"bold\" fill=\"#047857\"\u003e第3步：Fe过量\u003c/text\u003e\u003ctext x=\"286\" y=\"77\" font-size=\"11\" fill=\"#065f46\"\u003e加酸冒气泡!\u003c/text\u003e\u003ctext x=\"18\" y=\"114\" font-size=\"12\" font-weight=\"bold\" fill=\"#e11d48\"\u003e铁律：只要有 Fe 剩余，前面 Ag⁺ 和 Cu²⁺ 必已全部反应完！\u003c/text\u003e\u003c/svg\u003e","image_data_url":""},"diagnosis":{"root_cause_code":"MODEL_TRANSFER_GAP","root_cause_label":"模型迁移断层","secondary_codes":["REASONING_BREAKPOINT"],"fatal_breakpoint":"未建立「顺序反应链」模型：Fe 粉有剩余的前提是前面的两步置换（先 Ag⁺ 后 Cu²⁺）已全部彻底完成，不可能跳过 Cu²⁺ 而直接剩余 Fe。","cognitive_inversion":"滤渣加稀盐酸冒气泡 = 活泼金属 Fe 过量！只要 Fe 过量，溶液中比 Fe 弱的所有金属离子（Ag⁺、Cu²⁺）100% 全被赶进滤渣，滤液里只剩唯一的 Fe(NO₃)₂（浅绿色）！","scoring_alert":"中考压轴题注意：铁与盐溶液反应生成的是亚铁盐 Fe(NO₃)₂（+2 价），千万不能写成 Fe(NO₃)₃！"},"knowledge_cards":[{"tag":"先远后近","title":"金属置换优先级铁律","summary":"Fe 与 Ag⁺ 活动性差距更大，先完全置换 Ag⁺，再置换 Cu²⁺","detail":"活动性顺序：Fe \u003e (H) \u003e Cu \u003e Ag。就像排队打饭，最远的 Ag⁺ 先被全部换成银单质，排完队才轮到 Cu²⁺。","subtitle":"金属置换讲究「先远后近」：铁必须先把银全换光，才轮到换铜！"},{"tag":"关键探针","title":"滤渣加稀盐酸冒气泡 = Fe 过量","summary":"Cu、Ag 排在氢后不与盐酸反应，唯一能产气泡的只有剩余 Fe","detail":"只要发现滤渣加酸有气泡，立刻锁定反应已走到终局：Ag⁺ 和 Cu²⁺ 全部耗尽，滤渣必含 Ag、Cu、Fe 三种金属。","subtitle":"铜和银都不跟稀盐酸反应，冒气泡就是铁粉过量的绝对铁证！"},{"tag":"溶液颜色","title":"滤液定性：只剩浅绿色 Fe(NO₃)₂","summary":"Cu(NO₃)₂（蓝色）耗尽，溶液呈浅绿色且不含 Ag⁺、Cu²⁺","detail":"如果题目改为「滤液仍呈蓝色」，则说明 Cu²⁺ 剩余，此时 Fe 一定已完全耗尽，滤渣中绝不可能有 Fe。","subtitle":"铁过量则滤液纯浅绿只剩硝酸亚铁；滤液显蓝色说明铜离子还有剩！"}],"solution_steps":[{"step_no":1,"title":"写出活动性梯度与反应顺序","action":"活动性 Fe \u003e (H) \u003e Cu \u003e Ag；铁先与 AgNO₃ 反应生成 Ag 和 Fe(NO₃)₂，再与 Cu(NO₃)₂ 反应生成 Cu 和 Fe(NO₃)₂。","checkpoint":"牢记铁的置换产物是 +2 价亚铁盐。","scoring_point":"顺序模型 +1 分"},{"step_no":2,"title":"用「加盐酸冒气泡」锁定反应终点","action":"Cu、Ag 不与稀盐酸反应，冒气泡说明滤渣中含有未反应完的 Fe，即铁粉过量。","checkpoint":"易错红灯：Fe 与 Cu²⁺ 不可共存于充分反应后的体系中！","scoring_point":"关键推理 +2 分"},{"step_no":3,"title":"推出滤渣与滤液最终成分","action":"铁粉过量说明 Ag⁺ 和 Cu²⁺ 全部被置换出来，故滤渣含 Ag、Cu、Fe，滤液只含 Fe(NO₃)₂，选 B。","checkpoint":"逐一排查干扰项 C、D。","scoring_point":"结论锁定 +1 分"}],"pitfall_rule":{"mnemonic":"滤渣过滤先排序，先远后近别插队；加酸冒泡铁过量，弱离子全进渣，滤液只剩亚铁盐。","wrong_vs_right":[{"dimension":"铁过量推论","wrong":"认为有铁剩余只说明换出了银","right":"铁过量说明 Ag⁺ 和 Cu²⁺ 均被彻底置换，滤渣含 Ag、Cu、Fe"},{"dimension":"铁的化合价","wrong":"把滤液溶质写成 Fe(NO₃)₃","right":"铁与酸/盐发生置换反应一律生成 +2 价 Fe²⁺"}]},"variant_quizzes":[{"tier":"同模迁移","countdown_sec":15,"stem":"向 AgNO₃ 和 Cu(NO₃)₂ 混合液中加入一定量铁粉，充分反应后过滤，若滤液呈蓝色，则滤渣中一定含有（ ）","options":["A. Ag","B. Ag 和 Cu","C. Ag、Cu、Fe","D. Fe"],"correct_index":0,"explanation":"滤液呈蓝色说明 Cu(NO₃)₂ 有剩余，Fe 必已耗尽（无 Fe）；由于不知道 Ag⁺ 是否完全反应完（可能刚好换完部分 Ag⁺ 或已换出部分 Cu），唯一「一定」含有的只有最先被置换出的 Ag，选 A。","subtitle":"同学们考考你：滤液呈蓝色说明铜离子有剩，滤渣里谁是唯一百分之百存在的？"},{"tier":"拔高防坑","countdown_sec":20,"stem":"【反向探针】若向上述滤液中滴加稀盐酸有白色沉淀生成，则滤渣的成分是（ ）","options":["A. 只有 Ag","B. Ag 和 Cu","C. Ag、Cu、Fe","D. 无法确定"],"correct_index":0,"explanation":"滤液加稀盐酸有白色沉淀（AgCl），证明滤液中仍有 AgNO₃ 剩余！连第一关的 Ag⁺ 都没换完，说明根本还没轮到 Cu²⁺ 反应，故滤渣中绝对只有 Ag，选 A！","subtitle":"滤液加盐酸出白色沉淀说明银离子还有剩，第一关都没打完，滤渣里能有铜吗？"}],"feynman_prompt":"请用 30 秒口述：为什么「滤渣加稀盐酸冒泡」和「滤液加稀盐酸有白色沉淀」分别代表这个反应链的最右端和最左端？","subtitles":{"stage1":"中考化学压轴高频坑：知道铁粉有剩，却忘了铜离子早该被铁全置换光了！","stage2":"三张卡片建好先远后近反应轴，加酸冒泡与颜色探针一秒定位。","stage3":"先排活动性，再看探针现象，滤液滤渣成分百分百确定。","stage4":"背牢这套反应链口诀，金属置换压轴选择题再不丢分。","stage5":"同学们考考你！蓝色滤液与白色沉淀两道探针变式，来闯关！","stage6":"把最左端（银剩）和最右端（铁剩）讲通，这道题型彻底毕业。"},"review":{"mode":"standard","mastery_level":0,"repetitions":0,"interval_days":1,"ease_factor":2.2,"next_review_at":"2026-12-31","history":[]}},{"id":"CZ-BIO-001","created_at":"2026-12-30T05:39:29.241Z","updated_at":"2026-12-30T05:39:29.241Z","stage":"初中","grade":"初中·七年级","subject":"生物","title":"光学显微镜倒像移片方向与高倍镜视野变化规律","source":"中考生物必考基础 · 显微镜使用规范","difficulty":"基础","exam_tags":["显微镜成像","倒像移片","低倍换高倍","中考必考"],"question":{"stem":"用显微镜观察洋葱鳞片叶内表皮细胞时，在低倍镜视野的「右上方」发现一个清晰细胞，现要将其移到视野中央并换用高倍物镜仔细观察，下列操作及视野变化正确的是（ ）","options":["A. 向左下方移动玻片，换高倍镜后视野变暗、细胞变少","B. 向右上方移动玻片，换高倍镜后视野变暗、细胞变少","C. 向右上方移动玻片，换高倍镜后视野变亮、细胞变多","D. 向左下方移动玻片，换高倍镜后视野变亮、细胞变少"],"correct_answer":"B. 向右上方移动玻片，换高倍镜后视野变暗、细胞变少","student_answer":"A. 向左下方移动玻片，换高倍镜后视野变暗、细胞变少","student_thought":"觉得像在右上方，要把它移到中央就该往左下推玻片，忘了显微镜成倒像、像移动方向和玻片相反，选了 A。","figure_svg":"\u003csvg viewBox=\"0 0 380 140\" xmlns=\"http://www.w3.org/2000/svg\"\u003e\u003crect width=\"380\" height=\"140\" rx=\"10\" fill=\"#ffffff\"/\u003e\u003ccircle cx=\"95\" cy=\"72\" r=\"50\" fill=\"#f0f9ff\" stroke=\"#0284c7\" stroke-width=\"2\"/\u003e\u003cline x1=\"45\" y1=\"72\" x2=\"145\" y2=\"72\" stroke=\"#94a3b8\" stroke-dasharray=\"3,3\"/\u003e\u003cline x1=\"95\" y1=\"22\" x2=\"95\" y2=\"122\" stroke=\"#94a3b8\" stroke-dasharray=\"3,3\"/\u003e\u003ccircle cx=\"120\" cy=\"48\" r=\"9\" fill=\"#fb7185\" stroke=\"#be123c\" stroke-width=\"1.6\"/\u003e\u003ctext x=\"102\" y=\"36\" font-size=\"10.5\" font-weight=\"bold\" fill=\"#be123c\"\u003e物像(右上)\u003c/text\u003e\u003ctext x=\"36\" y=\"135\" font-size=\"11\" font-weight=\"bold\" fill=\"#0369a1\"\u003e偏哪往哪移：玻片向↗右上移！\u003c/text\u003e\u003crect x=\"184\" y=\"24\" width=\"180\" height=\"94\" rx=\"8\" fill=\"#f8fafc\" stroke=\"#334155\" stroke-width=\"1.6\"/\u003e\u003ctext x=\"196\" y=\"46\" font-size=\"12.5\" font-weight=\"bold\" fill=\"#0f172a\"\u003e低倍镜 → 高倍镜 四大变化\u003c/text\u003e\u003ctext x=\"196\" y=\"68\" font-size=\"12\" fill=\"#047857\"\u003e• 细胞体积：变大\u003c/text\u003e\u003ctext x=\"196\" y=\"88\" font-size=\"12\" fill=\"#e11d48\"\u003e• 细胞数目：变少 | 视野：变暗\u003c/text\u003e\u003ctext x=\"196\" y=\"108\" font-size=\"12\" fill=\"#0369a1\"\u003e• 调焦禁忌：只调细准焦螺旋！\u003c/text\u003e\u003c/svg\u003e","image_data_url":""},"diagnosis":{"root_cause_code":"CONCEPT_CONFUSION","root_cause_label":"概念混淆","secondary_codes":["COGNITIVE_TRAP"],"fatal_breakpoint":"按肉眼直觉往反方向（左下）移玻片，忽略显微镜成上下左右均颠倒的「倒像」（旋转 180°），导致物像反而移出视野外。","cognitive_inversion":"显微镜移片只有四字铁律：「偏哪往哪移」！物像在右上方，实际标本在左下方，把玻片往右上方推，物像才会向左下方回到中央！","scoring_alert":"实验操作简答题必考：换高倍镜后严禁转动粗准焦螺旋（易压碎玻片），只能用细准焦螺旋微调！"},"knowledge_cards":[{"tag":"移片铁律","title":"倒像原理与「偏哪往哪移」","summary":"像在视野右上方，玻片必须向「右上方」移动才能居中","detail":"显微镜所成物像是上下左右完全颠倒的虚像（如字母 p 变成 d）。物像移动方向与玻片移动方向严格相反。","subtitle":"别被直觉骗了！显微镜里物像偏哪边，玻片就往哪边推！"},{"tag":"高倍四变","title":"低倍换高倍：大、少、暗、近","summary":"放大倍数增大 ⇒ 细胞变大、数目变少、视野变暗、物镜离玻片更近","detail":"视野变暗时，可通过换用「大光圈」和「凹面反光镜」来增加进光量。","subtitle":"换上高倍镜记住四个字：细胞大、数目少、视野暗、镜头近！"},{"tag":"操作规范","title":"换高倍镜四步标准流","summary":"先移像居中 → 转转换器换高倍 → 调大光圈/凹面镜 → 转细准焦螺旋","detail":"切记必须在低倍镜下先将目标移到中央，再换高倍镜；高倍镜下绝对不能动粗准焦螺旋。","subtitle":"换高倍镜先移居中再转物镜，最后只准动细准焦螺旋！"}],"solution_steps":[{"step_no":1,"title":"应用「偏哪往哪移」确定玻片方向","action":"物像位于视野右上方，因此向右上方移动玻片标本，物像会向左下方移至视野中央。","checkpoint":"千万不要凭日常推东西的直觉选左下方。","scoring_point":"倒像移片 +1 分"},{"step_no":2,"title":"判定换高倍镜后的视野亮暗与细胞数","action":"放大倍数增大后，通光量减小、观察区域缩小，因此视野变暗、看到的细胞数目变少，选 B。","checkpoint":"放大倍数越大，看到范围越小、细胞越大越少。","scoring_point":"视野规律 +1 分"}],"pitfall_rule":{"mnemonic":"显微镜看倒像，偏哪往哪移；高倍镜大少暗，调亮用大凹，清晰只动细螺旋。","wrong_vs_right":[{"dimension":"移片方向","wrong":"像在右上往左下移，结果把细胞推出视野","right":"像在右上往右上移（偏哪往哪移）"},{"dimension":"视野亮暗","wrong":"以为高倍镜看得更清楚所以更亮","right":"高倍镜进光少，视野变暗，需大光圈+凹面镜补光"}]},"variant_quizzes":[{"tier":"同模迁移","countdown_sec":15,"stem":"在玻片上写一个字母「b」，放在光学显微镜下观察，看到的物像是（ ）","options":["A. d","B. p","C. q","D. b"],"correct_index":2,"explanation":"显微镜成旋转 180° 的倒像（上下左右均颠倒），把纸上的「b」倒转 180° 观察正好变成「q」，选 C。","subtitle":"同学们考考你：把字母 b 旋转 180 度，你在目镜里看到的是哪个字母？"},{"tier":"拔高防坑","countdown_sec":20,"stem":"【动态追捕】在显微镜视野中看到一只草履虫正在向「左上方」游动，为防止它游出视野，应把载玻片向哪个方向移动？（ ）","options":["A. 右下方","B. 左上方","C. 右上方","D. 左下方"],"correct_index":1,"explanation":"草履虫向视野左上方游，就会偏到左上方去！紧扣「偏哪往哪移」，玻片也应向左上方移动把它拉回中央，选 B！","subtitle":"草履虫动起来也别慌！它往哪偏，玻片就跟着往哪追！"}],"feynman_prompt":"请用 30 秒口述：为什么草履虫在视野里往左上方游，我们却也要把玻片往左上方推？","subtitles":{"stage1":"这道题最容易被生活直觉带偏：在显微镜里往反方向推，物像反而跑飞了！","stage2":"三张卡片牢记倒像移片铁律和高倍镜「大、少、暗」规律。","stage3":"先定偏哪往哪移，再看高倍视野变化，两秒锁死正解。","stage4":"背下这句显微镜口诀，实验操作题一分不丢。","stage5":"同学们考考你！字母倒像和游动草履虫两关，准备接招！","stage6":"讲明白为什么「像往哪偏玻片往哪追」，显微镜考点彻底过关。"},"review":{"mode":"standard","mastery_level":0,"repetitions":0,"interval_days":1,"ease_factor":2.6,"next_review_at":"2026-12-31","history":[]}},{"id":"CZ-GEO-001","created_at":"2026-12-30T05:39:29.241Z","updated_at":"2026-12-30T05:39:29.241Z","stage":"初中","grade":"初中·七年级","subject":"地理","title":"等高线地形图「山脊 vs 山谷」判读与河流流向","source":"中考地理必考核心 · 等高线地形图判读","difficulty":"中档","exam_tags":["等高线","山脊与山谷","凸高为谷凸低为脊","河流发育"],"question":{"stem":"在某区域等高线地形图中，虚线处等高线向海拔「较高」处凸出（周围海拔高于中心虚线），关于该地形部位名称及是否能发育河流的判断正确的是（ ）","options":["A. 山脊，能发育河流","B. 山脊，不能发育河流","C. 山谷，能发育河流，河流自高处流向低处","D. 山谷，不能发育河流"],"correct_answer":"C. 山谷，能发育河流，河流自高处流向低处","student_answer":"B. 山脊，不能发育河流","student_thought":"看到等高线「向高处凸出」以为高处凸起就是山脊，忘了画辅助截线比两边高度，选了 B。","figure_svg":"\u003csvg viewBox=\"0 0 380 140\" xmlns=\"http://www.w3.org/2000/svg\"\u003e\u003crect width=\"380\" height=\"140\" rx=\"10\" fill=\"#ffffff\"/\u003e\u003crect x=\"14\" y=\"14\" width=\"170\" height=\"112\" rx=\"8\" fill=\"#ecfdf5\" stroke=\"#059669\" stroke-width=\"1.8\"/\u003e\u003ctext x=\"24\" y=\"34\" font-size=\"12\" font-weight=\"bold\" fill=\"#047857\"\u003e山谷：凸向高值（集水成河）\u003c/text\u003e\u003cpath d=\"M 36 108 Q 98 38 160 108\" fill=\"none\" stroke=\"#0f172a\" stroke-width=\"1.8\"/\u003e\u003cpath d=\"M 52 114 Q 98 62 144 114\" fill=\"none\" stroke=\"#0f172a\" stroke-width=\"1.8\"/\u003e\u003ctext x=\"28\" y=\"62\" font-size=\"10.5\" fill=\"#334155\"\u003e300m\u003c/text\u003e\u003ctext x=\"46\" y=\"96\" font-size=\"10.5\" fill=\"#334155\"\u003e200m\u003c/text\u003e\u003cline x1=\"98\" y1=\"50\" x2=\"98\" y2=\"114\" stroke=\"#0284c7\" stroke-width=\"2.4\"/\u003e\u003cpolygon points=\"94,108 98,118 102,108\" fill=\"#0284c7\"/\u003e\u003ctext x=\"106\" y=\"88\" font-size=\"10.5\" font-weight=\"bold\" fill=\"#0284c7\"\u003e河流↓\u003c/text\u003e\u003crect x=\"196\" y=\"14\" width=\"170\" height=\"112\" rx=\"8\" fill=\"#fffbeb\" stroke=\"#d97706\" stroke-width=\"1.8\"/\u003e\u003ctext x=\"206\" y=\"34\" font-size=\"12\" font-weight=\"bold\" fill=\"#92400e\"\u003e山脊：凸向低值（分水岭）\u003c/text\u003e\u003cpath d=\"M 218 52 Q 280 118 342 52\" fill=\"none\" stroke=\"#0f172a\" stroke-width=\"1.8\"/\u003e\u003cpath d=\"M 234 44 Q 280 94 326 44\" fill=\"none\" stroke=\"#0f172a\" stroke-width=\"1.8\"/\u003e\u003ctext x=\"212\" y=\"96\" font-size=\"10.5\" fill=\"#334155\"\u003e200m\u003c/text\u003e\u003ctext x=\"236\" y=\"62\" font-size=\"10.5\" fill=\"#334155\"\u003e300m\u003c/text\u003e\u003cline x1=\"280\" y1=\"42\" x2=\"280\" y2=\"112\" stroke=\"#d97706\" stroke-width=\"2\" stroke-dasharray=\"4,3\"/\u003e\u003ctext x=\"288\" y=\"86\" font-size=\"10.5\" font-weight=\"bold\" fill=\"#b45309\"\u003e无河\u003c/text\u003e\u003c/svg\u003e","image_data_url":""},"diagnosis":{"root_cause_code":"MODEL_TRANSFER_GAP","root_cause_label":"模型迁移断层","secondary_codes":["CONCEPT_CONFUSION"],"fatal_breakpoint":"望文生义把「凸向高处」理解成地势高（山脊），没有用「垂线法」对比虚线与两侧海拔高低（中间低、两侧高才是山谷）。","cognitive_inversion":"判断山脊山谷牢记「凸高为谷，凸低为脊」！拿笔横切一条辅助线：中间海拔比两侧低 = 凹槽集水 = 山谷（发育河流，且流向与等高线凸出方向相反）！","scoring_alert":"中考读图题若同时考「河流流向」，务必先找图上的指向标（无指向标才按上北下南），再看水从高海拔流向低海拔！"},"knowledge_cards":[{"tag":"黄金口诀","title":"凸高为谷，凸低为脊","summary":"等高线弯曲处指向数值更大（高海拔）为山谷，指向数值更小（低海拔）为山脊","detail":"原理：如果等高线向高处弯，说明弯曲顶点处海拔仍停留在较低值，而它左右两侧已经进入更高海拔，形成「中间低、两边高」的凹谷。","subtitle":"等高线向高数值凸出，其实中间凹进去了，这就是集水成河的山谷！"},{"tag":"河流流向","title":"河流流向与等高线凸向相反","summary":"山谷等高线凸向高海拔，水往低处流，所以河流流向正好相反","detail":"在无数值标注的等高线图上，只要看到画了河流，立刻反推：等高线凸出的那一端海拔更高，河水逆着凸向往下流！","subtitle":"看到河流在山谷里走，水往低处流，流向永远跟等高线凸向相反！"},{"tag":"坡度疏密","title":"等高线越密坡越陡","summary":"登山选稀疏缓坡省力，漂流或攀岩选密集陡坡/陡崖","detail":"中考常结合「户外安全」命题：遭遇泥石流时绝不能顺山谷跑，必须垂直山谷向两侧高处山坡逃生！","subtitle":"山谷易发泥石流，逃生方向永远是垂直山谷往两侧高处跑！"}],"solution_steps":[{"step_no":1,"title":"用口诀与垂线法判别山谷","action":"等高线向海拔较高处凸出（中间低、两侧高），按「凸高为谷」直接判定为山谷。","checkpoint":"拿笔在弯曲处画一条横线，对比中间与两边数值可 100% 验证。","scoring_point":"地形判读 +1 分"},{"step_no":2,"title":"结合地势确定河流发育与流向","action":"山谷为集水线，能发育河流，河水自海拔高处流向低处（与等高线凸向相反），选 C。","checkpoint":"山脊是分水岭，绝不会发育河流。","scoring_point":"水文联动 +1 分"}],"pitfall_rule":{"mnemonic":"等高线辨脊谷：凸高为谷集水河，凸低为脊分水岭；水向低流逆凸向，泥石流逃跑垂直高。","wrong_vs_right":[{"dimension":"凸向高处判断","wrong":"看到「向高处凸」以为是山脊","right":"向高值凸 = 中间低两边高 = 山谷（凸高为谷）"},{"dimension":"河流与凸向","wrong":"以为河水顺着等高线尖端方向流","right":"尖端指向上游高处，河水逆着尖端流向下游低处"}]},"variant_quizzes":[{"tier":"同模迁移","countdown_sec":15,"stem":"某同学在山区研学时突遇强降雨可能引发泥石流，此时他正身处山谷底部，最正确的避险逃生路线是（ ）","options":["A. 顺着山谷向下游快跑","B. 逆着山谷向上游快跑","C. 垂直于山谷方向向两侧较高山坡跑","D. 原地躲在谷底大树下"],"correct_index":2,"explanation":"泥石流沿山谷高速下泄，顺跑跑不过泥石流，必须垂直于山谷方向迅速向两侧高处山坡撤离，选 C。","subtitle":"同学们考考你：遇到山谷泥石流，顺着谷底跑还是往两边高坡跑？"},{"tier":"拔高防坑","countdown_sec":20,"stem":"【无数值反推】某等高线图未标注海拔数字，但画出一条河流自北向南穿过弯曲的等高线，则该处等高线的凸出方向是（ ）","options":["A. 向南凸出","B. 向北凸出","C. 向东凸出","D. 无法判断"],"correct_index":1,"explanation":"河流自北向南流说明北高南低；河流位于山谷，等高线必向高海拔（即北方）凸出，与河流流向相反！选 B。","subtitle":"没标海拔也能秒解！记住河流流向永远与等高线凸向相反！"}],"feynman_prompt":"请用 30 秒口述：为什么等高线往数值大的方向凸出反而叫「山谷」，而不叫「山脊」？","subtitles":{"stage1":"别望文生义！等高线「向高处凸」不是凸起的高山，而是能流水成河的山谷！","stage2":"三张卡片把「凸高为谷」、河流流向与泥石流逃生全部串通。","stage3":"横切一条辅助线比高低，山脊山谷永远不会看反。","stage4":"背熟「凸高为谷凸低为脊」，所有等高线读图题一马平川。","stage5":"同学们考考你！泥石流避险和无数值反推两关，看你稳不稳！","stage6":"讲清为什么中间低两边高叫山谷，初中地理头号难点就攻克了。"},"review":{"mode":"standard","mastery_level":0,"repetitions":0,"interval_days":1,"ease_factor":2.5,"next_review_at":"2026-12-31","history":[]}},{"id":"CZ-ENG-001","created_at":"2026-12-30T05:39:29.344Z","updated_at":"2026-12-30T05:39:29.344Z","stage":"初中","grade":"初中·九年级","subject":"英语","title":"非谓语动词逻辑主语判定（doing 主动 vs done 被动）","source":"中考冲刺与初高衔接核心语法 · 非谓语动词","difficulty":"中档","exam_tags":["非谓语动词","过去分词作状语","逻辑主语","中高考高频"],"question":{"stem":"______ from the top of the hill, the whole city looks like a beautiful garden.","options":["A. Seeing","B. Seen","C. To see","D. Saw"],"correct_answer":"B. Seen","student_answer":"A. Seeing","student_thought":"按中文翻译成「从山顶看，整个城市像花园」，觉得「看」是主动，选了 A. Seeing。","figure_svg":"\u003csvg viewBox=\"0 0 380 128\" xmlns=\"http://www.w3.org/2000/svg\"\u003e\u003crect width=\"380\" height=\"128\" rx=\"10\" fill=\"#ffffff\"/\u003e\u003crect x=\"16\" y=\"22\" width=\"118\" height=\"42\" rx=\"8\" fill=\"#fffbeb\" stroke=\"#d97706\" stroke-width=\"2\"/\u003e\u003ctext x=\"28\" y=\"48\" font-size=\"13\" font-weight=\"bold\" fill=\"#92400e\"\u003e______ from hill\u003c/text\u003e\u003cpath d=\"M 136 43 C 165 18, 195 18, 224 43\" fill=\"none\" stroke=\"#e11d48\" stroke-width=\"2.2\" stroke-dasharray=\"4,3\"/\u003e\u003cpolygon points=\"220,37 228,45 218,46\" fill=\"#e11d48\"/\u003e\u003ctext x=\"152\" y=\"19\" font-size=\"11.5\" font-weight=\"bold\" fill=\"#e11d48\"\u003e找逗号后主语!\u003c/text\u003e\u003crect x=\"230\" y=\"22\" width=\"134\" height=\"42\" rx=\"8\" fill=\"#eff6ff\" stroke=\"#2563eb\" stroke-width=\"2\"/\u003e\u003ctext x=\"246\" y=\"48\" font-size=\"13\" font-weight=\"bold\" fill=\"#1e40af\"\u003ethe whole city\u003c/text\u003e\u003ctext x=\"26\" y=\"92\" font-size=\"12.5\" font-weight=\"bold\" fill=\"#0f172a\"\u003e逻辑检验：the whole city 是「主动看」还是「被看」？\u003c/text\u003e\u003ctext x=\"26\" y=\"114\" font-size=\"12.5\" font-weight=\"bold\" fill=\"#059669\"\u003e✓ 城市不能自己看，只能「被看」⇒ 被动关系 ⇒ 选 Seen！\u003c/text\u003e\u003c/svg\u003e","image_data_url":""},"diagnosis":{"root_cause_code":"COGNITIVE_TRAP","root_cause_label":"思维定式陷阱","secondary_codes":["CONCEPT_CONFUSION"],"fatal_breakpoint":"用中式翻译自己脑补了人称主语「我们」，未按英语语法对齐逗号后面真正的主句主语 the whole city。","cognitive_inversion":"非谓语作状语严禁中式脑补！第一步画箭头直指逗号后主句主语，直接问：它和动作是主动（doing）还是被动（done）？","scoring_alert":"单选与语法填空常考点：逗号后主语是物（city）用 Seen，换成（we）立刻翻转成 Seeing。"},"knowledge_cards":[{"tag":"第一步：判谓语","title":"先数句子里有几个谓语动词","summary":"后半句已有 looks 且无连词，空格必为非谓语，秒杀 D. Saw","detail":"简单句无连词时只能有一个谓语动词，第一步先排除谓语形式。","subtitle":"一句无连词只能有一个谓语动词，先秒杀过去式 Saw！"},{"tag":"第二步：指主语","title":"箭头直连逗号后主句主语","summary":"逗号后主语是 the whole city，而非中式脑补的 we","detail":"句首分词状语的逻辑主语必须严格等于逗号后主句的主语。","subtitle":"扔掉中式翻译！画箭头直指逗号后真正的主语 the whole city！"},{"tag":"第三步：辨主被动","title":"主动 doing · 被动 done · 目的 to do","summary":"城市与看为「被看」关系，锁定过去分词 Seen","detail":"若主句主语换成 we（we can see...），主动看则用 Seeing。","subtitle":"主语是城市就「被看」选 Seen，主语换成我们「主动看」才选 Seeing！"}],"solution_steps":[{"step_no":1,"title":"数谓语排干扰","action":"句中已有谓语 looks 且无连词，确定空格填非谓语，排除 D. Saw。","checkpoint":"先找谓语是长难句解题第一铁律。","scoring_point":"结构判定 +1 分"},{"step_no":2,"title":"锁定逻辑主语","action":"逗号后主句主语是 the whole city，检验 city 与 see 的关系。","checkpoint":"易错红灯：严禁自己脑补「我们」。","scoring_point":"主语对齐 +1 分"},{"step_no":3,"title":"判主被动定答案","action":"城市被从山顶俯瞰为被动关系，非表目的，选过去分词 B. Seen。","checkpoint":"To see 表目的「为了看」，语意不合。","scoring_point":"语法精准 +2 分"}],"pitfall_rule":{"mnemonic":"非谓语三步锁：一查谓语无连词，二指逗号后主语，三辨主 doing 被 done 莫中式脑补。","wrong_vs_right":[{"dimension":"主语来源","wrong":"凭中文顺口脑补「我们从山顶看」","right":"严格画箭头指向逗号后主句真实主语"},{"dimension":"主语反转","wrong":"死记 from the hill 永远配 Seen","right":"看主语：city ⇒ Seen；we ⇒ Seeing"}]},"variant_quizzes":[{"tier":"同模迁移","countdown_sec":15,"stem":"______ in 1949, the library has a history of more than 70 years.","options":["A. Building","B. Built","C. To build","D. Was built"],"correct_index":1,"explanation":"句中已有谓语 has 且无连词，排除谓语 D；逻辑主语 the library 与 build 为被动关系，选 B. Built。","subtitle":"同学们考考你：逗号后主语是图书馆，它是主动建还是被建？"},{"tier":"拔高防坑","countdown_sec":20,"stem":"【主语反转！】______ from the top of the hill, we can enjoy a wonderful view of the whole city.","options":["A. Seen","B. Seeing","C. To see","D. Saw"],"correct_index":1,"explanation":"逗号后主语悄悄换成了 we！我们主动发出「看」，必须选现在分词 B. Seeing！死记 Seen 就会踩坑！","subtitle":"反套路来袭！逗号后主语换成了 we，千万别惯性选 Seen！"}],"feynman_prompt":"请用 30 秒口述：同样以 from the top of the hill 开头，为什么主句写 the city 选 Seen，写 we 就要选 Seeing？","subtitles":{"stage1":"初高中英语最经典中式思维坑：脑补了「我们」，漏看了逗号后的真主语！","stage2":"三步拆解非谓语：先数谓语，再指逗号后主语，最后辨主被动。","stage3":"按这三步画箭头做题，语法填空和单选再也不凭语感蒙错。","stage4":"背熟「二指逗号后主语」，彻底告别中式脑补失分。","stage5":"同学们考考你！第二关藏着主语大反转，看你能不能稳稳避坑！","stage6":"讲清 city 和 we 互换为什么翻转答案，非谓语就彻底通关了。"},"review":{"mode":"standard","mastery_level":0,"repetitions":0,"interval_days":1,"ease_factor":2.5,"next_review_at":"2026-12-31","history":[]}},{"id":"CZ-CHN-001","created_at":"2026-12-30T05:39:29.344Z","updated_at":"2026-12-30T05:39:29.344Z","stage":"初中","grade":"初中·九年级","subject":"语文","title":"病句「两面对一面」与现代文环境描写四维采分漏项","source":"中考语文高频失分 · 语病辨析与阅读表达","difficulty":"中档","exam_tags":["病句修改","两面对一面","肯定否定搭配","中考必考"],"question":{"stem":"下列各句中，没有语病的一项是（ ）","options":["A. 能否坚持每天精析两道错题，是初三学生快速提分的关键。","B. 通过这次科技节活动，使同学们深刻体会到了人工智能的魅力。","C. 保护并传承非物质文化遗产，是我们每一个新时代青少年的责任。","D. 为了防止不再发生校园安全事故，学校加强了课间巡查力度。"],"correct_answer":"C. 保护并传承非物质文化遗产，是我们每一个新时代青少年的责任。","student_answer":"A. 能否坚持每天精析两道错题，是初三学生快速提分的关键。","student_thought":"读 A 觉得很通顺很正能量，没注意到前面是「能否」（两面）而后面只有「快速提分」（一面），选了 A。","figure_svg":"\u003csvg viewBox=\"0 0 380 132\" xmlns=\"http://www.w3.org/2000/svg\"\u003e\u003crect width=\"380\" height=\"132\" rx=\"10\" fill=\"#ffffff\"/\u003e\u003ctext x=\"18\" y=\"24\" font-size=\"12.5\" font-weight=\"bold\" fill=\"#0f172a\"\u003e中考病句四大高频雷达（一扫秒杀）\u003c/text\u003e\u003crect x=\"18\" y=\"36\" width=\"164\" height=\"38\" rx=\"6\" fill=\"#fff1f2\" stroke=\"#e11d48\" stroke-width=\"1.6\"/\u003e\u003ctext x=\"26\" y=\"52\" font-size=\"11.5\" font-weight=\"bold\" fill=\"#be123c\"\u003e① 两面词：能否/是否/好坏\u003c/text\u003e\u003ctext x=\"26\" y=\"67\" font-size=\"10.5\" fill=\"#881337\"\u003e前后必须两面对两面！\u003c/text\u003e\u003crect x=\"196\" y=\"36\" width=\"166\" height=\"38\" rx=\"6\" fill=\"#fffbeb\" stroke=\"#d97706\" stroke-width=\"1.6\"/\u003e\u003ctext x=\"204\" y=\"52\" font-size=\"11.5\" font-weight=\"bold\" fill=\"#92400e\"\u003e② 介词淹主语：通过…使…\u003c/text\u003e\u003ctext x=\"204\" y=\"67\" font-size=\"10.5\" fill=\"#78350f\"\u003e删去「通过」或「使」\u003c/text\u003e\u003crect x=\"18\" y=\"84\" width=\"164\" height=\"38\" rx=\"6\" fill=\"#fef2f2\" stroke=\"#f97316\" stroke-width=\"1.6\"/\u003e\u003ctext x=\"26\" y=\"100\" font-size=\"11.5\" font-weight=\"bold\" fill=\"#c2410c\"\u003e③ 否定不当：防止不再…\u003c/text\u003e\u003ctext x=\"26\" y=\"115\" font-size=\"10.5\" fill=\"#9a3412\"\u003e双重否定反意，删「不」\u003c/text\u003e\u003crect x=\"196\" y=\"84\" width=\"166\" height=\"38\" rx=\"6\" fill=\"#ecfdf5\" stroke=\"#059669\" stroke-width=\"1.6\"/\u003e\u003ctext x=\"204\" y=\"100\" font-size=\"11.5\" font-weight=\"bold\" fill=\"#047857\"\u003e④ 语序逻辑：保护并传承\u003c/text\u003e\u003ctext x=\"204\" y=\"115\" font-size=\"10.5\" fill=\"#065f46\"\u003e先保护后传承，逻辑通顺✓\u003c/text\u003e\u003c/svg\u003e","image_data_url":""},"diagnosis":{"root_cause_code":"COGNITIVE_TRAP","root_cause_label":"思维定式陷阱","secondary_codes":["CONSTRAINT_BLINDNESS"],"fatal_breakpoint":"依赖日常口语顺耳度做病句题，忽略了「能否」（包含能与不能两面）与「快速提分的关键」（仅正面一面）之间存在逻辑搭配不当。","cognitive_inversion":"做病句选择题严禁靠「读着顺口」！直接用雷达扫描四个标志词：两面词（能否/是否/成败）、介词对（通过…使…）、否定词（防止/切忌/避免+不）、并列短语语序！","scoring_alert":"中考语文病句题占 2–3 分且属于「一错全扣」，用标志词扫描比凭语感默读准确率高十倍。"},"knowledge_cards":[{"tag":"雷达一：两面词","title":"看到「能否/是否/成败/高低」必查对称","summary":"前有两面词，后必须同样出现两面呼应，否则属搭配不当","detail":"A 项修改方式：① 删去「能否」；② 将后半句改为「是决定初三学生能否快速提分的关键」。","subtitle":"看见「能否、是否、好坏」立刻拉警报，前后两面不对称必有病！"},{"tag":"雷达二：缺主语","title":"「通过…使… / 随着…让…」淹没主语","summary":"句首介词短语+使令动词连用，导致整个句子没有主语","detail":"B 项「通过……使……」去掉「通过」或去掉「使」，句子立刻恢复主语「科技节活动」或「同学们」。","subtitle":"「通过……使……」一起出现就是经典病句，删掉其中一个主语立刻现身！"},{"tag":"雷达三：否定反意","title":"「防止/避免/切忌 + 不」表意相反","summary":"「防止不再发生」逻辑上等于「希望再发生」，必须删去多余否定词","detail":"D 项应删去「不再」中的「不」，改为「为了防止再发生校园安全事故」。","subtitle":"「防止、避免、切忌」本身就带否定，后面再加「不」意思直接说反！"}],"solution_steps":[{"step_no":1,"title":"扫描 A 项两面词","action":"圈出「能否」（两面），核对后半句「快速提分的关键」（一面），判定两面对一面，排除 A。","checkpoint":"口语常这么说，但中考书面语严格判错！","scoring_point":"排雷 +1 分"},{"step_no":2,"title":"扫描 B/D 项主语与否定词","action":"B 项「通过…使…」缺主语；D 项「防止不再…」否定失当；均排除。","checkpoint":"遇到「避免/防止/杜绝/切忌」立刻数后面有几个否定词。","scoring_point":"排雷 +1 分"},{"step_no":3,"title":"复核 C 项主干与逻辑语序","action":"C 项主干「保护并传承文化遗产是责任」完整，且先「保护」后「传承」符合逻辑顺序，选 C。","checkpoint":"并列动词常考先后逻辑（如先「发现」后「解决」）。","scoring_point":"精准锁定 +1 分"}],"pitfall_rule":{"mnemonic":"病句四雷达：能否查对称，通过使缺主，防止不反意，并列查语序。","wrong_vs_right":[{"dimension":"判断方法","wrong":"小声默读，觉得顺口就是没语病","right":"圈标志词 + 提主干（主谓宾），按四大病句雷达硬核排查"},{"dimension":"两面词特例","wrong":"只要看到「能否」就盲目判错","right":"查前后是否「双两面」对称（如：能否坚持，决定了能否提分 ✓）"}]},"variant_quizzes":[{"tier":"同模迁移","countdown_sec":15,"stem":"下列句子没有语病的一项是（ ）","options":["A. 经过老师耐心讲解，让我彻底弄懂了这道几何题。","B. 切忌不要在楼道里追逐打闹，以免发生危险。","C. 阅读习惯的好坏，直接影响着一个人的语文素养高低。","D. 我们要及时解决并发现学习中存在的问题。"],"correct_index":2,"explanation":"A 缺主语（经过…让…）；B 否定不当（切忌不要）；D 语序不当（应先发现再解决）；C「好坏」对「高低」两面对两面完全对称，选 C！","subtitle":"同学们考考你：用四大雷达扫一遍，哪一句完全对称无病？"},{"tier":"拔高防坑","countdown_sec":20,"stem":"【真伪两面辨析】下列含「是否/能否」的句子中，【没有】语病的一项是（ ）","options":["A. 是否养成复盘习惯，是成绩稳步提升的保障。","B. 能否沉着冷静审题，很大程度上决定了考试的成败。","C. 同学们能否自觉遵守纪律，是班级获评优秀集体的前提。","D. 天气是否晴朗，是我们明天准时出发春游的关键。"],"correct_index":1,"explanation":"「成败」本身就包含「成功与失败」两面！所以 B 项「能否」对应「成败」是完美的两面对两面！A/C/D 后面都只有正面一面，选 B。","subtitle":"高阶陷阱！谁说有「能否」就一定错？盯紧后半句隐藏的两面词「成败」！"}],"feynman_prompt":"请用 30 秒口述：为什么「能否审清题决定了考试的成败」是正确的，而「能否审清题是考高分的关键」却是病句？","subtitles":{"stage1":"别靠「读着顺口」选病句！A 项藏着中考最爱考的两面对一面陷阱！","stage2":"三张雷达卡装进脑子，病句题不用靠猜，一眼扫出病因。","stage3":"先扫两面、主语、否定，再提主干查语序，三步稳锁唯一正解。","stage4":"背熟四雷达口诀，中考语病题 15 秒满分通关。","stage5":"同学们考考你！第二关专考隐藏两面词「成败」，千万别掉坑！","stage6":"讲清「双两面对称」原则，语病选择题就彻底稳拿满分了。"},"review":{"mode":"standard","mastery_level":0,"repetitions":0,"interval_days":1,"ease_factor":2.5,"next_review_at":"2026-12-31","history":[]}},{"id":"CZ-POL-001","created_at":"2026-12-30T05:39:29.344Z","updated_at":"2026-12-30T05:39:29.344Z","stage":"初中","grade":"初中·九年级","subject":"道德与法治","title":"国家机构职权混淆（人大 vs 政府 vs 监察委 vs 法院）","source":"中考道法必考核心 · 我国国家机构与政治制度","difficulty":"中档","exam_tags":["人民代表大会","国家行政机关","监察委员会","主体限定"],"question":{"stem":"下列关于我国国家机关及其行使职权的对应关系中，完全正确的一项是（ ）","options":["A. 全国人民代表大会表决通过《爱国主义教育法》——行使最高行政权","B. 某市人民政府出台新能源汽车购置补贴细则——行使行政权（执行机关）","C. 某区监察委员会对涉嫌受贿的公职人员提起公诉——行使检察权","D. 某县人民法院依法对违法企业进行行政处罚——行使审判权"],"correct_answer":"B. 某市人民政府出台新能源汽车购置补贴细则——行使行政权（执行机关）","student_answer":"A. 全国人民代表大会表决通过《爱国主义教育法》——行使最高行政权","student_thought":"看到全国人大通过法律非常权威，没仔细看后面写的是「最高行政权」而不是「最高立法权」，选了 A。","figure_svg":"\u003csvg viewBox=\"0 0 380 138\" xmlns=\"http://www.w3.org/2000/svg\"\u003e\u003crect width=\"380\" height=\"138\" rx=\"10\" fill=\"#ffffff\"/\u003e\u003crect x=\"95\" y=\"10\" width=\"190\" height=\"32\" rx=\"6\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"2\"/\u003e\u003ctext x=\"108\" y=\"31\" font-size=\"12\" font-weight=\"bold\" fill=\"#92400e\"\u003e人大：权力机关（立法/决定/任免/监督）\u003c/text\u003e\u003cline x1=\"190\" y1=\"42\" x2=\"190\" y2=\"56\" stroke=\"#64748b\" stroke-width=\"1.6\"/\u003e\u003cline x1=\"48\" y1=\"56\" x2=\"332\" y2=\"56\" stroke=\"#64748b\" stroke-width=\"1.6\"/\u003e\u003crect x=\"10\" y=\"68\" width=\"82\" height=\"56\" rx=\"6\" fill=\"#e0f2fe\" stroke=\"#0284c7\" stroke-width=\"1.6\"/\u003e\u003ctext x=\"26\" y=\"88\" font-size=\"11.5\" font-weight=\"bold\" fill=\"#0369a1\"\u003e人民政府\u003c/text\u003e\u003ctext x=\"18\" y=\"106\" font-size=\"10.5\" fill=\"#0c4a6e\"\u003e行政/执法权\u003c/text\u003e\u003ctext x=\"20\" y=\"119\" font-size=\"10\" fill=\"#0c4a6e\"\u003e(执行机关)\u003c/text\u003e\u003crect x=\"102\" y=\"68\" width=\"82\" height=\"56\" rx=\"6\" fill=\"#f3e8ff\" stroke=\"#7c3aed\" stroke-width=\"1.6\"/\u003e\u003ctext x=\"116\" y=\"88\" font-size=\"11.5\" font-weight=\"bold\" fill=\"#6d28d9\"\u003e监察委员会\u003c/text\u003e\u003ctext x=\"112\" y=\"106\" font-size=\"10.5\" fill=\"#5b21b6\"\u003e监督/调查\u003c/text\u003e\u003ctext x=\"112\" y=\"119\" font-size=\"10\" fill=\"#5b21b6\"\u003e处置公职人员\u003c/text\u003e\u003crect x=\"194\" y=\"68\" width=\"82\" height=\"56\" rx=\"6\" fill=\"#ecfdf5\" stroke=\"#059669\" stroke-width=\"1.6\"/\u003e\u003ctext x=\"208\" y=\"88\" font-size=\"11.5\" font-weight=\"bold\" fill=\"#047857\"\u003e人民法院\u003c/text\u003e\u003ctext x=\"210\" y=\"106\" font-size=\"10.5\" fill=\"#065f46\"\u003e审判机关\u003c/text\u003e\u003ctext x=\"208\" y=\"119\" font-size=\"10\" fill=\"#065f46\"\u003e独立审判权\u003c/text\u003e\u003crect x=\"286\" y=\"68\" width=\"84\" height=\"56\" rx=\"6\" fill=\"#fff1f2\" stroke=\"#e11d48\" stroke-width=\"1.6\"/\u003e\u003ctext x=\"298\" y=\"88\" font-size=\"11.5\" font-weight=\"bold\" fill=\"#be123c\"\u003e人民检察院\u003c/text\u003e\u003ctext x=\"296\" y=\"106\" font-size=\"10.5\" fill=\"#881337\"\u003e法律监督\u003c/text\u003e\u003ctext x=\"298\" y=\"119\" font-size=\"10\" fill=\"#881337\"\u003e批准逮捕/公诉\u003c/text\u003e\u003c/svg\u003e","image_data_url":""},"diagnosis":{"root_cause_code":"CONSTRAINT_BLINDNESS","root_cause_label":"审题漏条件","secondary_codes":["CONCEPT_CONFUSION"],"fatal_breakpoint":"只读了选项前半句正确事实，漏查后半句「职权名称」被命题人偷换（把全国人大的「最高立法权」偷换成「最高行政权」）。","cognitive_inversion":"道法选择题遇到「主体—职权」对应题，必须用笔划断破折号：前半看「谁干的」，后半核「专属权名」——人大立法决定任免监督、政府行政、监察委监督调查处置、法院审判、检察院检察公诉！","scoring_alert":"中考道法最爱混考「人民代表大会（机关）」与「人民代表大会制度（根本政治制度）」、「监察委」与「检察院」，一字之差全扣。"},"knowledge_cards":[{"tag":"权力核心","title":"人大四大职权：立法、决定、任免、监督","summary":"通过法律是「立法权」，绝不是「行政权」","detail":"全国人大是最高国家权力机关，表决通过法律行使的是最高立法权；审议政府工作报告行使监督权。","subtitle":"人大是权力机关，管立法、决定、任免、监督，不直接干行政！"},{"tag":"一字之差","title":"监察委员会 vs 人民检察院","summary":"监察委管公职人员「监督·调查·处置」；检察院管「法律监督·提起公诉」","detail":"C 项把「提起公诉（检察院专属检察权）」安到了监察委头上，属典型张冠李戴。","subtitle":"「监」察委查公职人员，「检」察院提公诉，一字之差职权完全不同！"},{"tag":"行政与司法","title":"人民政府（行政）vs 人民法院（审判）","summary":"行政处罚归政府行政机关，法院专司审判权不作行政处罚","detail":"D 项人民法院不对企业作行政处罚，行政处罚应由市场监管等政府部门实施。","subtitle":"政府依法行政作处罚，法院居中审判判案件，分工绝不越界！"}],"solution_steps":[{"step_no":1,"title":"破折号前后切分核对 A 项","action":"全国人大通过法律行使的是「最高立法权」，而非「最高行政权」，排除 A。","checkpoint":"易错红灯：选项前半句越正确，后半句越容易藏偷换词！","scoring_point":"职权核对 +1 分"},{"step_no":2,"title":"排查 C/D 项主体错配","action":"提起公诉是人民检察院的职权（排除 C）；行政处罚是行政机关职权而非法院（排除 D）。","checkpoint":"看清「监察」与「检察」二字区别。","scoring_point":"主体甄别 +1 分"},{"step_no":3,"title":"确认 B 项政府行政职能","action":"市政府是国家权力机关的执行机关，出台惠民补贴政策属于依法行使行政权，选 B。","checkpoint":"记住「一府一委两院」由人大产生、对人大负责、受人大监督。","scoring_point":"满分锁定 +1 分"}],"pitfall_rule":{"mnemonic":"主体职权五把锁：人大立法决任监，政府行政搞执行，监察调查公职员，法院审判检公诉。","wrong_vs_right":[{"dimension":"全国人大立法","wrong":"把通过法律误当成最高行政权","right":"表决通过法律 = 最高立法权"},{"dimension":"监察 vs 检察","wrong":"把提起公诉归给监察委员会","right":"监察委：监督/调查/处置；检察院：法律监督/提起公诉"}]},"variant_quizzes":[{"tier":"同模迁移","countdown_sec":15,"stem":"十四届全国人大听取并审议了国务院所作的《政府工作报告》，这体现了全国人大行使（ ）","options":["A. 最高立法权","B. 最高任免权","C. 最高监督权","D. 最高行政权"],"correct_index":2,"explanation":"听取并审议「一府一委两院」已完成的年度工作报告属于事后监督，体现最高监督权，选 C！","subtitle":"同学们考考你：人大审议已经做完的政府工作报告，行使的是四大职权里的哪一项？"},{"tier":"拔高防坑","countdown_sec":20,"stem":"【高阶区分】全国人大表决通过关于「未来五年国民经济和社会发展规划纲要」的决议，行使的是（ ）","options":["A. 最高立法权","B. 最高决定权","C. 最高监督权","D. 最高任免权"],"correct_index":1,"explanation":"规划纲要不是法律（排除立法权），且是决定「未来将要干的大事」而非审查已干完的事（排除监督权），因此是最高决定权，选 B！","subtitle":"区分神技：审查「已干完」的是监督权，拍板「未来干」的是决定权！"}],"feynman_prompt":"请用 30 秒口述：中考道法里，如何一秒区分人大的「监督权」与「决定权」，以及「监察委」与「检察院」？","subtitles":{"stage1":"道法失分重灾区：前半句看得太顺眼，漏抓了后半句被偷换的职权名！","stage2":"三张卡片画清「一府一委两院」与人大的专属职权边界。","stage3":"遇到破折号就切两段核对，张冠李戴瞬间原形毕露。","stage4":"背下五把锁口诀，所有国家机构题一题不错。","stage5":"同学们考考你！区分监督权和决定权，两道变式测真功！","stage6":"讲清「已干监督、未干决定」，国家机构模块就彻底通关了。"},"review":{"mode":"standard","mastery_level":0,"repetitions":0,"interval_days":1,"ease_factor":2.5,"next_review_at":"2026-12-31","history":[]}},{"id":"CZ-HIS-001","created_at":"2026-12-30T05:39:29.344Z","updated_at":"2026-12-30T05:39:29.344Z","stage":"初中","grade":"初中·八年级","subject":"历史","title":"中国近代化探索四阶段「器物→制度→思想」史实错位陷阱","source":"中考历史必考主干 · 中国近代化探索","difficulty":"中档","exam_tags":["洋务运动","戊戌变法","辛亥革命","新文化运动","阶段特征"],"question":{"stem":"关于中国近代化探索进程中四次重大历史事件的因果与性质表述，完全正确的一项是（ ）","options":["A. 洋务运动引进西方先进技术，触动了封建专制制度，是中国近代化的开端","B. 戊戌变法推翻了清朝统治，在中国建立了资产阶级民主共和国","C. 辛亥革命宣告了中国两千多年君主专制制度的终结，但未改变半殖民地半封建社会性质","D. 新文化运动提出「自强」「求富」口号，掀起了一场思想解放风暴"],"correct_answer":"C. 辛亥革命宣告了中国两千多年君主专制制度的终结，但未改变半殖民地半封建社会性质","student_answer":"A. 洋务运动引进西方先进技术，触动了封建专制制度，是中国近代化的开端","student_thought":"记住了洋务运动是中国近代化的开端，忽略了中间「触动了封建专制制度」是错误表述（洋务派根本目的是维护清朝统治），选了 A。","figure_svg":"\u003csvg viewBox=\"0 0 380 132\" xmlns=\"http://www.w3.org/2000/svg\"\u003e\u003crect width=\"380\" height=\"132\" rx=\"10\" fill=\"#ffffff\"/\u003e\u003cline x1=\"24\" y1=\"42\" x2=\"356\" y2=\"42\" stroke=\"#0284c7\" stroke-width=\"3\"/\u003e\u003ccircle cx=\"56\" cy=\"42\" r=\"7\" fill=\"#f59e0b\"/\u003e\u003ccircle cx=\"146\" cy=\"42\" r=\"7\" fill=\"#0284c7\"/\u003e\u003ccircle cx=\"236\" cy=\"42\" r=\"7\" fill=\"#e11d48\"/\u003e\u003ccircle cx=\"324\" cy=\"42\" r=\"7\" fill=\"#7c3aed\"/\u003e\u003ctext x=\"24\" y=\"25\" font-size=\"11\" font-weight=\"bold\" fill=\"#b45309\"\u003e1860s 洋务\u003c/text\u003e\u003ctext x=\"18\" y=\"68\" font-size=\"11\" font-weight=\"bold\" fill=\"#0f172a\"\u003e学器物(技术)\u003c/text\u003e\u003ctext x=\"18\" y=\"85\" font-size=\"10\" fill=\"#64748b\"\u003e自强/求富\u003c/text\u003e\u003ctext x=\"18\" y=\"101\" font-size=\"10\" fill=\"#e11d48\"\u003e不改封建制度\u003c/text\u003e\u003ctext x=\"114\" y=\"25\" font-size=\"11\" font-weight=\"bold\" fill=\"#0369a1\"\u003e1898 戊戌\u003c/text\u003e\u003ctext x=\"112\" y=\"68\" font-size=\"11\" font-weight=\"bold\" fill=\"#0f172a\"\u003e学制度(立宪)\u003c/text\u003e\u003ctext x=\"112\" y=\"85\" font-size=\"10\" fill=\"#64748b\"\u003e维新改良\u003c/text\u003e\u003ctext x=\"112\" y=\"101\" font-size=\"10\" fill=\"#64748b\"\u003e思想启蒙\u003c/text\u003e\u003ctext x=\"204\" y=\"25\" font-size=\"11\" font-weight=\"bold\" fill=\"#be123c\"\u003e1911 辛亥\u003c/text\u003e\u003ctext x=\"202\" y=\"68\" font-size=\"11\" font-weight=\"bold\" fill=\"#0f172a\"\u003e学制度(共和)\u003c/text\u003e\u003ctext x=\"202\" y=\"85\" font-size=\"10\" fill=\"#64748b\"\u003e终结君主专制\u003c/text\u003e\u003ctext x=\"202\" y=\"101\" font-size=\"10\" fill=\"#e11d48\"\u003e≠终结封建制度\u003c/text\u003e\u003ctext x=\"292\" y=\"25\" font-size=\"11\" font-weight=\"bold\" fill=\"#6d28d9\"\u003e1915 新文化\u003c/text\u003e\u003ctext x=\"292\" y=\"68\" font-size=\"11\" font-weight=\"bold\" fill=\"#0f172a\"\u003e学思想文化\u003c/text\u003e\u003ctext x=\"292\" y=\"85\" font-size=\"10\" fill=\"#64748b\"\u003e民主与科学\u003c/text\u003e\u003ctext x=\"292\" y=\"101\" font-size=\"10\" fill=\"#64748b\"\u003e思想大解放\u003c/text\u003e\u003c/svg\u003e","image_data_url":""},"diagnosis":{"root_cause_code":"CONCEPT_CONFUSION","root_cause_label":"概念混淆","secondary_codes":["CONSTRAINT_BLINDNESS"],"fatal_breakpoint":"只核对了选项结尾的熟词「近代化开端」，漏查了中间的致命史实错误：洋务运动只学西方技术，根本目的是维护清政府封建统治，并未触动封建制度。","cognitive_inversion":"中国近代化遵循「器物（洋务）→ 政治制度（戊戌君主立宪 → 辛亥民主共和）→ 思想文化（新文化）」层层递进；还要死盯辛亥革命只结束「君主专制（帝制）」，没结束「封建制度」！","scoring_alert":"中考历史高频偷换概念：「结束两千多年封建帝制（君主专制）✓」vs「结束两千多年封建制度 ✕（土地改革才彻底摧毁封建土地制度）」。"},"knowledge_cards":[{"tag":"层层递进","title":"由表及里三层阶梯","summary":"器物技术（洋务）→ 政治制度（戊戌、辛亥）→ 思想文化（新文化）","detail":"洋务派是地主阶级，主张「中体西用」，绝不可能触动封建专制制度，这也是洋务运动失败的根本原因。","subtitle":"洋务运动只换装备不换体制，维护清朝统治决定了它绝不触动封建制度！"},{"tag":"终极辨析","title":"「封建帝制」≠「封建制度」","summary":"辛亥革命结束了「君主专制制度（封建帝制）」，未彻底推翻封建制度","detail":"辛亥革命后军阀割据、封建地主土地所有制与封建思想依然存在，中国仍是半殖民地半封建社会。","subtitle":"辛亥革命赶跑了皇帝（终结帝制），但封建根基还在，社会性质没变！"},{"tag":"口号归位","title":"口号与运动精准配对","summary":"洋务：自强求富；辛亥：三民主义；新文化：民主与科学（德先生、赛先生）","detail":"D 项把洋务运动的口号「自强、求富」张冠李戴到了新文化运动头上。","subtitle":"自强求富属洋务，民主科学新文化，口号一错全盘皆输！"}],"solution_steps":[{"step_no":1,"title":"逐句排雷 A 项隐藏错误","action":"洋务运动虽是近代化开端，但其根本目的是维护清朝统治，未触动封建制度，排除 A。","checkpoint":"易错红灯：选项越长越要拆成逗号分句逐个验真假！","scoring_point":"史实排错 +1 分"},{"step_no":2,"title":"排雷 B/D 项张冠李戴","action":"推翻清朝建立民国是辛亥革命而非戊戌变法（排除 B）；「自强求富」是洋务口号而非新文化运动（排除 D）。","checkpoint":"按时间轴对应事件与口号。","scoring_point":"时空对齐 +1 分"},{"step_no":3,"title":"核实 C 项双重精准表述","action":"辛亥革命终结了两千多年君主专制制度（帝制），但未改变半殖民地半封建社会性质，完全准确，选 C。","checkpoint":"注意「君主专制」四字精准无误。","scoring_point":"正解锁定 +1 分"}],"pitfall_rule":{"mnemonic":"近代化三步走：洋务器物保清廷，戊戌立宪辛亥共和终帝制，新文化高举民主科学旗。","wrong_vs_right":[{"dimension":"洋务运动局限","wrong":"以为洋务运动既学技术又改了制度","right":"只学西方技术（器物），根本目的维护清朝封建统治"},{"dimension":"辛亥革命功绩","wrong":"写成「结束了中国两千多年的封建制度」","right":"精准表述：结束了「君主专制制度（封建帝制）」"}]},"variant_quizzes":[{"tier":"同模迁移","countdown_sec":15,"stem":"某历史兴趣小组制作「中国近代化探索」展板，四块展板的正确排列逻辑是（ ）","options":["A. 思想文化 → 政治制度 → 经济技术","B. 政治制度 → 经济技术 → 思想文化","C. 经济技术（器物）→ 政治制度 → 思想文化","D. 经济技术 → 思想文化 → 政治制度"],"correct_index":2,"explanation":"中国近代化是由表及里、层层深入的过程：先器物（洋务），再制度（戊戌/辛亥），后思想（新文化），选 C。","subtitle":"同学们考考你：近代化探索是从皮到骨的，正确阶梯顺序是哪一个？"},{"tier":"拔高防坑","countdown_sec":20,"stem":"【字眼排雷】关于辛亥革命历史意义的下列叙述，存在史实错误的一项是（ ）","options":["A. 推翻了清王朝的反动统治","B. 宣告了中国两千多年封建制度的彻底终结","C. 开创了完全意义上的近代民族民主革命","D. 极大推动了中华民族的思想解放"],"correct_index":1,"explanation":"B 项把「君主专制制度（帝制）」偷换成了「封建制度」！辛亥革命没有彻底摧毁封建土地制度和封建势力，存在史实错误，选 B！","subtitle":"火眼金睛！四个选项里藏着「帝制」偷换成「封建制度」的经典坑！"}],"feynman_prompt":"请用 30 秒口述：为什么说辛亥革命结束了「君主专制（帝制）」，却不能说它结束了「封建制度」？","subtitles":{"stage1":"历史选择题最爱在正确结论前塞半句假话！洋务运动绝没触动封建制度！","stage2":"三张卡片把器物、制度、思想的时间轴与字眼红线全部理顺。","stage3":"按逗号切分长选项逐句验史实，再狡猾的错位也能一秒揪出。","stage4":"背熟近代化三步口诀，八年级中国近代史主干题稳拿满分。","stage5":"同学们考考你！顺序排雷与「帝制 vs 封建制度」字眼辨析，开始！","stage6":"讲明白为什么帝制终结不等于封建终结，历史审题就升维了。"},"review":{"mode":"standard","mastery_level":0,"repetitions":0,"interval_days":1,"ease_factor":2.5,"next_review_at":"2026-12-31","history":[]}},{"id":"GZ-MATH-001","created_at":"2026-12-30T05:39:29.448Z","updated_at":"2026-12-30T05:39:29.448Z","stage":"高中","grade":"高中·高一","subject":"数学","title":"集合包含关系 A ⊆ B 漏讨论空集 A = ∅ 与端点取等陷阱","source":"高考数学一轮必错母题 · 集合含参求范围","difficulty":"中档","exam_tags":["集合子集","空集优先讨论","区间端点等号","高考高频"],"question":{"stem":"已知集合 A = {x | m + 1 ≤ x ≤ 2m - 1}，B = {x | -2 ≤ x ≤ 5}，若 A ⊆ B，则实数 m 的取值范围是（ ）","options":["A. 2 ≤ m ≤ 3","B. m ≤ 3","C. -3 ≤ m ≤ 3","D. m \u003c 2"],"correct_answer":"B. m ≤ 3","student_answer":"A. 2 ≤ m ≤ 3","student_thought":"直接列了 m + 1 ≥ -2 且 2m - 1 ≤ 5 且 m + 1 ≤ 2m - 1，解得 2 ≤ m ≤ 3，选了 A，完全忘了 A 可以是空集！","figure_svg":"\u003csvg viewBox=\"0 0 380 142\" xmlns=\"http://www.w3.org/2000/svg\"\u003e\u003crect width=\"380\" height=\"142\" rx=\"10\" fill=\"#ffffff\"/\u003e\u003ctext x=\"16\" y=\"23\" font-size=\"12\" font-weight=\"bold\" fill=\"#e11d48\"\u003e铁律：空集 ∅ 是任何集合的子集！A ⊆ B 必分两类取并集！\u003c/text\u003e\u003cline x1=\"24\" y1=\"96\" x2=\"352\" y2=\"96\" stroke=\"#0f172a\" stroke-width=\"2\"/\u003e\u003cpolygon points=\"352,92 362,96 352,100\" fill=\"#0f172a\"/\u003e\u003crect x=\"72\" y=\"52\" width=\"232\" height=\"44\" fill=\"#e0f2fe\" stroke=\"#0284c7\" stroke-width=\"2\"/\u003e\u003ctext x=\"65\" y=\"114\" font-size=\"12\" font-weight=\"bold\" fill=\"#0284c7\"\u003e-2\u003c/text\u003e\u003ctext x=\"298\" y=\"114\" font-size=\"12\" font-weight=\"bold\" fill=\"#0284c7\"\u003e5\u003c/text\u003e\u003ctext x=\"166\" y=\"46\" font-size=\"11.5\" font-weight=\"bold\" fill=\"#0369a1\"\u003eB = [-2, 5]\u003c/text\u003e\u003crect x=\"128\" y=\"68\" width=\"122\" height=\"28\" fill=\"#fef3c7\" stroke=\"#d97706\" stroke-width=\"2\"/\u003e\u003ctext x=\"114\" y=\"131\" font-size=\"11\" font-weight=\"bold\" fill=\"#b45309\"\u003em+1\u003c/text\u003e\u003ctext x=\"236\" y=\"131\" font-size=\"11\" font-weight=\"bold\" fill=\"#b45309\"\u003e2m-1\u003c/text\u003e\u003ctext x=\"148\" y=\"86\" font-size=\"11\" font-weight=\"bold\" fill=\"#92400e\"\u003e非空A (2≤m≤3)\u003c/text\u003e\u003crect x=\"16\" y=\"30\" width=\"136\" height=\"20\" rx=\"4\" fill=\"#fff1f2\" stroke=\"#e11d48\"/\u003e\u003ctext x=\"24\" y=\"44\" font-size=\"10.5\" font-weight=\"bold\" fill=\"#be123c\"\u003e① A=∅ ⇒ m\u0026lt;2 别漏!\u003c/text\u003e\u003c/svg\u003e","image_data_url":""},"diagnosis":{"root_cause_code":"CONSTRAINT_BLINDNESS","root_cause_label":"审题漏条件","secondary_codes":["CONCEPT_CONFUSION"],"fatal_breakpoint":"忽略了「空集 ∅ 是任何集合的子集」这一隐含前提，只讨论了 A ≠ ∅（2 ≤ m ≤ 3），漏掉了 A = ∅（即 m + 1 \u003e 2m - 1 ⇒ m \u003c 2）的合法解集。","cognitive_inversion":"高考只要见到「A ⊆ B」「A ∩ B = A」「A ∪ B = B」且 A 含参数，第一秒先写「情况一：A = ∅」！合并情况一与情况二取并集，永远不再漏解！","scoring_alert":"高考解答题与填空题漏讨论空集，直接丢掉一半步骤分或整题零分。"},"knowledge_cards":[{"tag":"第一顺位","title":"空集优先原则（A = ∅）","summary":"当区间左端点 \u003e 右端点（m + 1 \u003e 2m - 1）时，A = ∅ 恒满足 A ⊆ B","detail":"本题 m + 1 \u003e 2m - 1 ⇒ m \u003c 2。此时集合 A 为空集，而空集是任意集合 B 的子集，因此 m \u003c 2 全部合法！","subtitle":"见到含参子集 A ⊆ B，动笔第一行永远先写「当 A 为空集时」！"},{"tag":"第二顺位","title":"A ≠ ∅ 时的数轴包含不等式","summary":"需同时满足左≤右（非空）且左端点≥-2、右端点≤5","detail":"列三联不等式：m + 1 ≤ 2m - 1、m + 1 ≥ -2、2m - 1 ≤ 5，解得 m ≥ 2 且 m ≥ -3 且 m ≤ 3，交集得 2 ≤ m ≤ 3。","subtitle":"非空时三个不等式取交集，千万别忘了加上左端点小于等于右端点！"},{"tag":"终极合并","title":"两类情况取「并集」而非交集","summary":"m \u003c 2（空集）∪ 2 ≤ m ≤ 3（非空）= m ≤ 3","detail":"分类讨论最后一步是「或」关系，把 m \u003c 2 与 2 ≤ m ≤ 3 拼在一起恰好无缝合并成 m ≤ 3！","subtitle":"分类讨论内部取交集，两类结果合并取并集，拼起来就是 m ≤ 3！"}],"solution_steps":[{"step_no":1,"title":"先讨论空集情况 A = ∅","action":"当 A = ∅ 时，满足 A ⊆ B，此时左端点严格大于右端点：m + 1 \u003e 2m - 1，解得 m \u003c 2。","checkpoint":"易错红灯：空集条件不带等号（相等时 A 是单元素集，非空）。","scoring_point":"高考采分点 +2 分"},{"step_no":2,"title":"再讨论非空情况 A ≠ ∅","action":"当 A ≠ ∅ 时，需满足 m + 1 ≤ 2m - 1 且 m + 1 ≥ -2 且 2m - 1 ≤ 5，解得 2 ≤ m ≤ 3。","checkpoint":"检查端点等号：因 A、B 均为闭区间，端点重合仍满足包含，可取等号。","scoring_point":"高考采分点 +2 分"},{"step_no":3,"title":"两类合法结果取并集","action":"综上所述，实数 m 的取值范围是 {m | m \u003c 2} ∪ {m | 2 ≤ m ≤ 3} = {m | m ≤ 3}，选 B。","checkpoint":"最后必须写明「综上所述」完成合并。","scoring_point":"高考采分点 +1 分"}],"pitfall_rule":{"mnemonic":"含参子集三板斧：一讨空集莫遗漏，二画数轴查端点（开包闭不可等），三合并类取并集。","wrong_vs_right":[{"dimension":"空集处理","wrong":"默认 A 是非空区间，只解出 2 ≤ m ≤ 3","right":"先写 A = ∅ ⇒ m + 1 \u003e 2m - 1 ⇒ m \u003c 2"},{"dimension":"端点取等校验","wrong":"不管开闭区间一律写 ≤ 或 \u003c","right":"把临界值代入检验：若子集是闭、母集是开，端点重合时不能取等！"}]},"variant_quizzes":[{"tier":"同模迁移","countdown_sec":15,"stem":"已知集合 A = {x | ax = 1}，B = {-1, 1}，若 A ⊆ B，则实数 a 的所有可能取值构成的集合是（ ）","options":["A. {-1, 1}","B. {0, 1}","C. {-1, 0, 1}","D. {1}"],"correct_index":2,"explanation":"① 当 A = ∅ 时，方程 ax = 1 无解 ⇒ a = 0；② 当 A ≠ ∅ 时，x = 1/a ∈ {-1, 1} ⇒ a = -1 或 1。合并得 {-1, 0, 1}，选 C！","subtitle":"同学们考考你：方程 ax = 1 什么时候让集合 A 变成空集？千万别漏掉 0！"},{"tier":"拔高防坑","countdown_sec":20,"stem":"【端点开闭反杀】已知集合 A = [m + 1, 2m - 1]，B = (-2, 5)（开区间!），若 A ⊆ B，则实数 m 的取值范围是（ ）","options":["A. m ≤ 3","B. m \u003c 3","C. 2 ≤ m \u003c 3","D. -3 \u003c m \u003c 3"],"correct_index":1,"explanation":"① A = ∅ ⇒ m \u003c 2；② A ≠ ∅：因为 A 是闭区间而 B 是开区间，若 2m - 1 = 5 则 5 ∈ A 但 5 ∉ B 不合法，故必须严格小于！解 m + 1 \u003e -2、2m - 1 \u003c 5、m ≥ 2 得 2 ≤ m \u003c 3。合并得 m \u003c 3，选 B！","subtitle":"警惕端点开闭！子集是闭、母集是开，端点重合就会出界，等号必须删掉！"}],"feynman_prompt":"请用 30 秒脱稿讲清：为什么处理 A ⊆ B 时要优先讨论 A = ∅，且当 B 改成开区间 (-2, 5) 时端点 m = 3 要被剔除？","subtitles":{"stage1":"高一数学第一次月考头号失分坑：忘了空集是任何集合的子集！","stage2":"三张卡片把「空集优先」「端点验等」「分类取并」一次刻牢。","stage3":"先空集、再非空、后取并，按这三步写卷子一分不扣。","stage4":"背牢含参子集三板斧，集合大题从此闭眼拿满分。","stage5":"同学们考考你！漏 0 陷阱和开闭区间反杀两关，开始倒计时！","stage6":"讲清为什么开集包不住闭集的端点，集合模块就真正通关了。"},"review":{"mode":"standard","mastery_level":0,"repetitions":0,"interval_days":1,"ease_factor":2.5,"next_review_at":"2026-12-31","history":[]}},{"id":"GZ-PHY-001","created_at":"2026-12-30T05:39:29.448Z","updated_at":"2026-12-30T05:39:29.448Z","stage":"高中","grade":"高中·高一","subject":"物理","title":"粗糙斜面静摩擦力方向突变与滑动摩擦力公式误用","source":"高考物理力学高频 · 斜面静摩擦临界突变","difficulty":"中档","exam_tags":["静摩擦力","受力分析","斜面平衡","临界突变","高考高频"],"question":{"stem":"质量 m = 2 kg 的物块静止在倾角 θ = 37° 的固定粗糙斜面上，动摩擦因数 μ = 0.8（最大静摩擦力等于滑动摩擦力，g = 10 m/s²，sin37° = 0.6，cos37° = 0.8）。现施加沿斜面向上的推力 F = 20 N，此时物块受到的摩擦力大小和方向为（ ）","options":["A. 12.8 N，沿斜面向下","B. 8 N，沿斜面向下","C. 8 N，沿斜面向上","D. 12 N，沿斜面向上"],"correct_answer":"B. 8 N，沿斜面向下","student_answer":"A. 12.8 N，沿斜面向下","student_thought":"看到动摩擦因数 μ = 0.8，直接套公式 f = μmg cos37° = 12.8 N，选了 A。","figure_svg":"\u003csvg viewBox=\"0 0 380 180\" xmlns=\"http://www.w3.org/2000/svg\"\u003e\u003crect width=\"380\" height=\"180\" rx=\"10\" fill=\"#ffffff\"/\u003e\u003cpolygon points=\"55,152 315,152 315,34\" fill=\"#e2e8f0\" stroke=\"#0f172a\" stroke-width=\"2\"/\u003e\u003ctext x=\"92\" y=\"145\" font-size=\"13\" font-weight=\"bold\" fill=\"#334155\"\u003eθ = 37°\u003c/text\u003e\u003cg transform=\"translate(198,86) rotate(-25)\"\u003e\u003crect x=\"-24\" y=\"-20\" width=\"48\" height=\"26\" rx=\"3\" fill=\"#bae6fd\" stroke=\"#0369a1\" stroke-width=\"2\"/\u003e\u003ctext x=\"-8\" y=\"-3\" font-size=\"12\" font-weight=\"bold\" fill=\"#0c4a6e\"\u003em\u003c/text\u003e\u003cline x1=\"24\" y1=\"-7\" x2=\"76\" y2=\"-7\" stroke=\"#059669\" stroke-width=\"2.6\"/\u003e\u003cpolygon points=\"76,-11 85,-7 76,-3\" fill=\"#059669\"/\u003e\u003ctext x=\"42\" y=\"-14\" font-size=\"12\" font-weight=\"bold\" fill=\"#059669\"\u003eF=20N\u003c/text\u003e\u003cline x1=\"-24\" y1=\"-4\" x2=\"-66\" y2=\"-4\" stroke=\"#e11d48\" stroke-width=\"2.4\"/\u003e\u003cpolygon points=\"-66,-8 -75,-4 -66,0\" fill=\"#e11d48\"/\u003e\u003ctext x=\"-92\" y=\"-12\" font-size=\"11.5\" font-weight=\"bold\" fill=\"#e11d48\"\u003ef静=8N\u003c/text\u003e\u003cline x1=\"-24\" y1=\"3\" x2=\"-58\" y2=\"3\" stroke=\"#6366f1\" stroke-width=\"2\" stroke-dasharray=\"4,2\"/\u003e\u003ctext x=\"-102\" y=\"18\" font-size=\"11\" fill=\"#4338ca\"\u003emg sinθ=12N\u003c/text\u003e\u003c/g\u003e\u003ctext x=\"16\" y=\"22\" font-size=\"12\" font-weight=\"bold\" fill=\"#0f172a\"\u003e先判动静：F - mg sinθ = 8 N \u0026lt; f_max = 12.8 N ⇒ 仍静止！\u003c/text\u003e\u003c/svg\u003e","image_data_url":""},"diagnosis":{"root_cause_code":"MODEL_TRANSFER_GAP","root_cause_label":"模型迁移断层","secondary_codes":["CONCEPT_CONFUSION"],"fatal_breakpoint":"未先判断物块相对斜面是否滑动，见到 μ 就条件反射套用 f = μN，把「最大静摩擦上限 12.8 N」当成了「实际静摩擦力」。","cognitive_inversion":"求摩擦力永远执行「一判动静，二选公式」：μN 只是滑动摩擦或最大静摩擦上限 f_max；推拉合力差小于 f_max 时物体静止，实际摩擦力只能由平衡条件求出！","scoring_alert":"高考力学大题未验滑动条件就套 f = μN，一旦实际静止后续加速度与位移全盘崩塌。"},"knowledge_cards":[{"tag":"动静先行","title":"求摩擦力第一铁律：先判动静","summary":"先算上限 f_max = μN = 12.8 N，再与外力差 F - mg sinθ = 8 N 比大小","detail":"因为 8 N \u003c 12.8 N，推不动，物块仍静止，严禁使用 f = μN！","subtitle":"见到 μ 千万别手快！第一件事永远是先算上限判物体动没动！"},{"tag":"被动变力","title":"静摩擦力是「要多少给多少」","summary":"静止时由平衡方程求得 f静 = 20 - 12 = 8 N","detail":"静摩擦大小在 0 到 f_max 之间按需变化，方向与相对运动趋势相反。","subtitle":"μN 只是保镖的最大力气，实际出几分力得看平衡方程要多少！"},{"tag":"临界突破","title":"推动物块的最小临界推力","summary":"只有 F \u003e mg sinθ + f_max = 24.8 N 时才上滑，此时才转为滑动摩擦 12.8 N","detail":"F \u003c 12 N 时静摩擦向上；12 N \u003c F ≤ 24.8 N 时静摩擦向下且等于 F - 12；F \u003e 24.8 N 后锁定为 12.8 N。","subtitle":"推力超过 24.8 牛才突破上限开始滑动，摩擦才固定等于 12.8 牛！"}],"solution_steps":[{"step_no":1,"title":"正交分解并求最大静摩擦","action":"G₁ = mg sin37° = 12 N，N = mg cos37° = 16 N，f_max = μN = 0.8 × 16 = 12.8 N。","checkpoint":"写原始公式拿高考步骤分。","scoring_point":"原始公式 +2 分"},{"step_no":2,"title":"判定动静状态","action":"F - G₁ = 20 - 12 = 8 N \u003c f_max (12.8 N)，故物块保持静止且有上滑趋势。","checkpoint":"易错红灯：这一步是 12.8 N 与 8 N 的生死分界线！","scoring_point":"状态判定 +2 分"},{"step_no":3,"title":"列平衡方程求静摩擦力","action":"沿斜面平衡 F = G₁ + f静 ⇒ f静 = 8 N，方向沿斜面向下，选 B。","checkpoint":"交待大小与方向。","scoring_point":"结果方向 +2 分"}],"pitfall_rule":{"mnemonic":"摩擦求解两步走：一算上限判动静，静止平衡滑动 μN，趋势在哪力反向。","wrong_vs_right":[{"dimension":"公式选用","wrong":"见 μ 直接套 f = μN = 12.8 N","right":"μN 仅作门槛上限，未突破前用平衡方程求解"},{"dimension":"方向判定","wrong":"以为斜面摩擦力总向上","right":"比较 F 与 mg sinθ：F 更大则有上滑趋势，静摩擦向下"}]},"variant_quizzes":[{"tier":"同模迁移","countdown_sec":15,"stem":"沿用原题条件（mg sin37° = 12 N，f_max = 12.8 N）。若将沿斜面向上推力改为 F = 5 N，此时摩擦力为（ ）","options":["A. 12.8 N，沿斜面向上","B. 7 N，沿斜面向上","C. 7 N，沿斜面向下","D. 5 N，沿斜面向上"],"correct_index":1,"explanation":"12 - 5 = 7 N \u003c 12.8 N，仍静止且有下滑趋势，由平衡条件 f静 = 7 N，方向沿斜面向上，选 B。","subtitle":"同学们考考你：推力降到 5 牛后，静摩擦的大小和方向怎么变？"},{"tier":"拔高防坑","countdown_sec":20,"stem":"【临界突破】沿用原题条件，若将沿斜面向上推力增大至 F = 30 N，此时物块受到的摩擦力为（ ）","options":["A. 18 N，沿斜面向下","B. 12.8 N，沿斜面向下","C. 12.8 N，沿斜面向上","D. 30 N，沿斜面向下"],"correct_index":1,"explanation":"F - mg sin37° = 18 N \u003e f_max (12.8 N)！已突破门槛向上滑动，变为滑动摩擦力 f滑 = μN = 12.8 N，方向沿斜面向下，选 B！","subtitle":"反杀时刻！推力加到 30 牛击穿上限，这次还能用平衡方程算 18 牛吗？"}],"feynman_prompt":"请用 30 秒脱稿讲清：为什么 F = 20 N 时摩擦力是 8 N，而 F = 30 N 时摩擦力却变成了 12.8 N 而不是 18 N？","subtitles":{"stage1":"高中物理高频坑王：看见动摩擦因数就套 μN，一脚踩空丢全分！","stage2":"三张卡片彻底分清静摩擦被动平衡与滑动摩擦固定上限。","stage3":"先算上限再判动静，三步写进高考答卷一分不丢。","stage4":"背牢「一算上限判动静」，斜面与传送带摩擦题全面过关。","stage5":"同学们考考你！一降一升两道变式，检验静止与滑动自如切换！","stage6":"讲清 20 牛和 30 牛的临界机理，静摩擦突变模型彻底通关。"},"review":{"mode":"standard","mastery_level":0,"repetitions":0,"interval_days":1,"ease_factor":2.5,"next_review_at":"2026-12-31","history":[]}},{"id":"GZ-CHEM-001","created_at":"2026-12-30T05:39:29.448Z","updated_at":"2026-12-30T05:39:29.448Z","stage":"高中","grade":"高中·高一","subject":"化学","title":"阿伏伽德罗常数（Nₐ）标准状况下非气体物质陷阱","source":"高考化学选择题必考 · 物质的量与 Nₐ 辨析","difficulty":"中档","exam_tags":["阿伏伽德罗常数","标准状况STP","气体摩尔体积","高考必考"],"question":{"stem":"设 Nₐ 为阿伏伽德罗常数的值，下列说法正确的是（ ）","options":["A. 标准状况下，22.4 L H₂O 中含有的分子数为 Nₐ","B. 常温常压下，22.4 L CO₂ 的物质的量为 1 mol","C. 标准状况下，11.2 L N₂ 与 CO 的混合气体含有的原子数为 Nₐ","D. 标准状况下，22.4 L SO₃ 中含有的氧原子数为 3 Nₐ"],"correct_answer":"C. 标准状况下，11.2 L N₂ 与 CO 的混合气体含有的原子数为 Nₐ","student_answer":"D. 标准状况下，22.4 L SO₃ 中含有的氧原子数为 3 Nₐ","student_thought":"排除了 A 和 B，以为 SO₃ 和 SO₂ 一样标况下是气体，就选了 D。","figure_svg":"\u003csvg viewBox=\"0 0 380 140\" xmlns=\"http://www.w3.org/2000/svg\"\u003e\u003crect width=\"380\" height=\"140\" rx=\"10\" fill=\"#ffffff\"/\u003e\u003crect x=\"16\" y=\"16\" width=\"166\" height=\"108\" rx=\"8\" fill=\"#fff1f2\" stroke=\"#e11d48\" stroke-width=\"1.8\"/\u003e\u003ctext x=\"28\" y=\"40\" font-size=\"12.5\" font-weight=\"bold\" fill=\"#be123c\"\u003e✕ 标况 (0℃,101kPa) 非气体\u003c/text\u003e\u003ctext x=\"28\" y=\"63\" font-size=\"11.5\" fill=\"#881337\"\u003e液态：H₂O、Br₂、CCl₄、苯、HF\u003c/text\u003e\u003ctext x=\"28\" y=\"84\" font-size=\"11.5\" fill=\"#881337\"\u003e固态：SO₃ (熔点16.8℃)、I₂\u003c/text\u003e\u003ctext x=\"28\" y=\"107\" font-size=\"11\" font-weight=\"bold\" fill=\"#e11d48\"\u003e严禁套用 Vm = 22.4 L/mol!\u003c/text\u003e\u003crect x=\"198\" y=\"16\" width=\"166\" height=\"108\" rx=\"8\" fill=\"#ecfdf5\" stroke=\"#059669\" stroke-width=\"1.8\"/\u003e\u003ctext x=\"210\" y=\"40\" font-size=\"12.5\" font-weight=\"bold\" fill=\"#047857\"\u003e✓ 标况合法气体 (可用22.4)\u003c/text\u003e\u003ctext x=\"210\" y=\"63\" font-size=\"11.5\" fill=\"#065f46\"\u003eN₂、O₂、CO、CO₂、SO₂、NH₃\u003c/text\u003e\u003ctext x=\"210\" y=\"84\" font-size=\"11.5\" fill=\"#065f46\"\u003e双原子混气：11.2 L = 0.5 mol\u003c/text\u003e\u003ctext x=\"210\" y=\"107\" font-size=\"11\" font-weight=\"bold\" fill=\"#059669\"\u003e原子数 = 0.5 × 2 Nₐ = Nₐ\u003c/text\u003e\u003c/svg\u003e","image_data_url":""},"diagnosis":{"root_cause_code":"COGNITIVE_TRAP","root_cause_label":"思维定式陷阱","secondary_codes":["CONCEPT_CONFUSION"],"fatal_breakpoint":"把标况（0℃）下为固体的 SO₃（熔点 16.8℃）凭直觉误当成和 SO₂ 一样的气体，错套 Vm = 22.4 L/mol。","cognitive_inversion":"遇 22.4 L 过两道安检：① 是不是标况？② 0℃ 下是不是气体（背牢黑名单 H₂O/SO₃/HF/CCl₄/苯/Br₂）？反之若题目给「质量(g)」，则根本不受温度压强影响！","scoring_alert":"高考化学选择题 Nₐ 必考 4–6 分，一踩 SO₃ 或常温常压质量反套路即全丢。"},"knowledge_cards":[{"tag":"黑名单安检","title":"标况非气体高频黑名单","summary":"0℃ 时 SO₃ 为固体；H₂O、HF、CCl₄、CHCl₃、苯、Br₂ 为液体","detail":"SO₂ 标况是气体，SO₃ 标况是固体，一字之差状态完全不同。","subtitle":"SO₂ 标况是气体，SO₃ 标况是固体！差一个氧状态天壤之别！"},{"tag":"双条件锁","title":"22.4 L/mol 两大硬前提","summary":"同时满足「标准状况」+「气态物质」才可用 22.4","detail":"常温常压下 Vm ≈ 24.5 L/mol，22.4 L CO₂ 小于 1 mol，故 B 错。","subtitle":"看到 22.4 升先查标况再查气态，两道安检缺一不可！"},{"tag":"混气合并","title":"双原子混合气体直接求原子数","summary":"N₂ 与 CO 均为双原子分子，0.5 mol 任意比例混合恒含 1 mol 原子","detail":"11.2 L 标况混气共 0.5 mol，总原子数恒为 0.5 × 2 Nₐ = Nₐ。","subtitle":"N₂ 和 CO 都是双原子分子，标况 11.2 升不管怎么混原子数就是 Nₐ！"}],"solution_steps":[{"step_no":1,"title":"黑名单排除 A/D","action":"标况下 H₂O 为液态、SO₃ 为固态，均禁用 22.4 L/mol，排除 A、D。","checkpoint":"SO₃ 是高考 Nₐ 题第一杀手。","scoring_point":"排雷 +2 分"},{"step_no":2,"title":"温压排查 B","action":"常温常压非标准状况，22.4 L CO₂ 物质的量小于 1 mol，排除 B。","checkpoint":"给质量不怕温压，给体积必看标况。","scoring_point":"排雷 +1 分"},{"step_no":3,"title":"核实 C 的原子数","action":"N₂ 与 CO 标况均为双原子气体，11.2 L 为 0.5 mol，原子数 = 0.5 × 2 Nₐ = Nₐ，选 C。","checkpoint":"注意区分「分子数」和「原子数」。","scoring_point":"满分 +3 分"}],"pitfall_rule":{"mnemonic":"遇 22.4 升两步查：一查标况二查气，水溴三氧化硫碳四氯全拉黑；给质量反而不怕温压变。","wrong_vs_right":[{"dimension":"标况状态","wrong":"以为 SO₃ 和 SO₂ 标况都是气体","right":"SO₃ 标况为固体、HF/CCl₄/苯为液体，严禁用 22.4"},{"dimension":"常温常压","wrong":"见「常温常压」一概判错","right":"给体积判错，给质量（n=m/M）反而正确！"}]},"variant_quizzes":[{"tier":"同模迁移","countdown_sec":15,"stem":"标准状况下，下列 22.4 L 物质中物质的量一定为 1 mol 的是（ ）","options":["A. CHCl₃","B. HF","C. SO₂ 与 O₂ 混合气体","D. 苯"],"correct_index":2,"explanation":"标况下 CHCl₃、HF、苯均为液态；SO₂ 与 O₂ 均为气态，22.4 L 恰为 1 mol，选 C。","subtitle":"同学们考考你：四个选项藏着三个标况液态杀手，揪出唯一真气体！"},{"tier":"拔高防坑","countdown_sec":20,"stem":"【反套路】常温常压下，16 g O₂ 与 O₃ 的混合气体（ ）","options":["A. 非标况无法求氧原子数","B. 所含氧原子数一定为 Nₐ","C. 分子数一定为 0.5 Nₐ","D. 体积一定为 11.2 L"],"correct_index":1,"explanation":"按质量算 n(O) = 16 / 16 = 1 mol，氧原子数恒为 Nₐ，与温度压强无关！选 B。","subtitle":"警惕反套路！给的是质量 16 克而不是体积，常温常压照样精确算出 Nₐ！"}],"feynman_prompt":"请用 30 秒口述：为什么「常温常压 22.4 L CO₂」不是 1 mol，而「常温常压 44 g CO₂」却一定是 1 mol？","subtitles":{"stage1":"高考化学 Nₐ 题头号失分王：把标况固态的 SO₃ 当成气体套了 22.4！","stage2":"三张卡片背牢标况非气体黑名单，两道安检一秒排雷。","stage3":"状态、温压、微粒数三步筛查，选择题稳稳全拿。","stage4":"背下安检口诀，体积法和质量法从此绝不混淆。","stage5":"同学们考考你！一正一反两道变式，防住常温常压反套路！","stage6":"讲清「体积看温压、质量不看温压」，阿伏伽德罗常数彻底稳了。"},"review":{"mode":"standard","mastery_level":0,"repetitions":0,"interval_days":1,"ease_factor":2.5,"next_review_at":"2026-12-31","history":[]}},{"id":"GZ-BIO-001","created_at":"2026-12-30T05:39:29.448Z","updated_at":"2026-12-30T05:39:29.448Z","stage":"高中","grade":"高中·高一","subject":"生物","title":"总光合速率 vs 净光合速率与密闭容器 CO₂ 昼夜曲线拐点","source":"高考生物压轴主干 · 光合与呼吸曲线分析","difficulty":"压轴","exam_tags":["净光合与总光合","光补偿点","密闭容器CO₂曲线","高考压轴"],"question":{"stem":"将一株绿色植物置于密闭透明玻璃罩内，室外培养一昼夜测得罩内 CO₂ 浓度变化曲线如图所示（D 点为最低谷前的高峰拐点，H 点为最低谷拐点）。下列说法正确的是（ ）","options":["A. D 点时植物才开始进行光合作用","B. D 点和 H 点时，植物光合速率等于呼吸速率；有机物积累最多的时刻是 H 点","C. 罩内植物有机物积累最多的时刻是中午光合速率最强的 F 点","D. 若一昼夜结束 I 点高于起点 A 点，说明植物一昼夜积累了有机物"],"correct_answer":"B. D 点和 H 点时，植物光合速率等于呼吸速率；有机物积累最多的时刻是 H 点","student_answer":"A. D 点时植物才开始进行光合作用","student_thought":"看到 D 点之前 CO₂ 一直在上升、D 点之后开始下降，以为植物在 D 点才开始光合作用，选了 A。","figure_svg":"\u003csvg viewBox=\"0 0 380 148\" xmlns=\"http://www.w3.org/2000/svg\"\u003e\u003crect width=\"380\" height=\"148\" rx=\"10\" fill=\"#ffffff\"/\u003e\u003cline x1=\"34\" y1=\"122\" x2=\"352\" y2=\"122\" stroke=\"#0f172a\" stroke-width=\"1.8\"/\u003e\u003cline x1=\"34\" y1=\"122\" x2=\"34\" y2=\"18\" stroke=\"#0f172a\" stroke-width=\"1.8\"/\u003e\u003ctext x=\"10\" y=\"28\" font-size=\"10.5\" font-weight=\"bold\" fill=\"#0f172a\"\u003eCO₂\u003c/text\u003e\u003ctext x=\"336\" y=\"136\" font-size=\"10.5\" fill=\"#334155\"\u003e时间\u003c/text\u003e\u003cpath d=\"M 42 74 Q 76 52 108 32 C 155 48 215 92 276 106 Q 316 94 344 82\" fill=\"none\" stroke=\"#0284c7\" stroke-width=\"2.6\"/\u003e\u003ccircle cx=\"42\" cy=\"74\" r=\"4\" fill=\"#64748b\"/\u003e\u003ctext x=\"46\" y=\"84\" font-size=\"11\" font-weight=\"bold\" fill=\"#475569\"\u003eA\u003c/text\u003e\u003ccircle cx=\"108\" cy=\"32\" r=\"5\" fill=\"#e11d48\"/\u003e\u003ctext x=\"104\" y=\"24\" font-size=\"11.5\" font-weight=\"bold\" fill=\"#e11d48\"\u003eD(光=呼)\u003c/text\u003e\u003ccircle cx=\"276\" cy=\"106\" r=\"5\" fill=\"#059669\"/\u003e\u003ctext x=\"244\" y=\"118\" font-size=\"11.5\" font-weight=\"bold\" fill=\"#047857\"\u003eH(光=呼·积累最多!)\u003c/text\u003e\u003ccircle cx=\"344\" cy=\"82\" r=\"4\" fill=\"#64748b\"/\u003e\u003ctext x=\"346\" y=\"76\" font-size=\"11\" font-weight=\"bold\" fill=\"#475569\"\u003eI\u003c/text\u003e\u003ctext x=\"144\" y=\"48\" font-size=\"11\" font-weight=\"bold\" fill=\"#0369a1\"\u003eD→H：光\u0026gt;呼，持续净积累!\u003c/text\u003e\u003c/svg\u003e","image_data_url":""},"diagnosis":{"root_cause_code":"CONCEPT_CONFUSION","root_cause_label":"概念混淆","secondary_codes":["MODEL_TRANSFER_GAP"],"fatal_breakpoint":"把密闭容器 CO₂ 浓度曲线的最高拐点 D 误解为「光合作用启动点」，忽略了「CO₂ 停止上升 = 消耗等于释放 = 光合速率等于呼吸速率」，光合作用早在 D 点之前就已启动！","cognitive_inversion":"密闭玻璃罩 CO₂ 曲线两大铁律：① 最高点 D 与最低点 H 都是「总光合 = 呼吸（净光合 = 0）」的拐点；② 整个 D→H 下坡段只要 CO₂ 还在降，有机物就在持续净积累，所以积累最大值永远在谷底 H 点！","scoring_alert":"高考生物读图与实验题核心失分：一要区分「叶肉细胞」vs「整株植物」，二要记住一昼夜看终点 I 与起点 A 高度差（I 低于 A 才净积累！）。"},"knowledge_cards":[{"tag":"拐点密码","title":"D 点和 H 点：总光合 = 呼吸","summary":"CO₂ 浓度上升变下降的拐点代表吸收 = 释放，光合早在 D 点前已开始","detail":"D 点前（光照弱）已有光合但「光合 \u003c 呼吸」，所以 CO₂ 仍净增加；直到 D 点刚好追平呼吸，斜率为 0！","subtitle":"D 点不是刚开始光合，而是光合终于追平呼吸的拐点！"},{"tag":"积累极值","title":"有机物积累最多 = CO₂ 最低谷 H 点","summary":"从 D 到 H 全程「光合 \u003e 呼吸」，有机物一路净增到 H 点达峰值","detail":"中午光合速率最快只是「涨得最快」，只要下午还没跌破呼吸速率，有机物依然在继续变多，直到傍晚 H 点才停止净增！","subtitle":"只要光合还大于呼吸就在继续攒钱，所以有机物最多永远在谷底 H 点！"},{"tag":"昼夜盈亏","title":"一昼夜是否生长：对比终点 I 与起点 A","summary":"I 低于 A ⇒ CO₂ 净减少 ⇒ 有机物净积累（植物生长）；I 高于 A ⇒ 净消耗","detail":"因为密闭罩内少掉的 CO₂ 全部被固定成了植物体内的有机物，所以终点比起点低才算赚了！","subtitle":"一昼夜赚没赚有机物，直接比终点 I 和起点 A：CO₂ 降了才说明赚了！"}],"solution_steps":[{"step_no":1,"title":"解读拐点 D 与 H 的导数意义","action":"D 点（最高峰）与 H 点（最低谷）处 CO₂ 浓度瞬时变化率为 0，意味着整株植物总光合速率 = 呼吸速率；光合早在 D 点前已启动（排除 A）。","checkpoint":"易错红灯：启动点在 D 点之前，不是 D 点！","scoring_point":"曲线拐点 +2 分"},{"step_no":2,"title":"锁定有机物净积累极值点","action":"D→H 段罩内 CO₂ 持续下降，说明光合 \u003e 呼吸，有机物持续净积累，至 H 点达到一昼夜最大值（排除 C，锁定 B）。","checkpoint":"速率最快点 ≠ 总量最多点。","scoring_point":"积累极值 +2 分"},{"step_no":3,"title":"核对 D 项昼夜净积累方向","action":"I 点高于 A 点意味着密闭罩 CO₂ 净增加，即总呼吸 \u003e 总光合，植物净消耗有机物（排除 D），选 B。","checkpoint":"反过来看：罩内 CO₂ 变少 = 植物固定碳变多。","scoring_point":"排雷验证 +1 分"}],"pitfall_rule":{"mnemonic":"密闭 CO₂ 曲线三口诀：拐点 D/H 光等呼，谷底 H 点攒最多，终点低于起点才叫赚。","wrong_vs_right":[{"dimension":"D 点含义","wrong":"以为 D 点才刚开始光合作用","right":"D 点时总光合 = 呼吸，光合作用早就开始了"},{"dimension":"积累最多时刻","wrong":"错选光合最强的正午","right":"选 CO₂ 最低谷 H 点（净光合刚归零的瞬间）"}]},"variant_quizzes":[{"tier":"同模迁移","countdown_sec":15,"stem":"在上述密闭罩 CO₂ 浓度曲线中，若要判断该植物经过一昼夜（A→I）体内有机物总量是否增加，最直接的依据是（ ）","options":["A. D 点是否高于 A 点","B. I 点 CO₂ 浓度是否低于 A 点","C. I 点 CO₂ 浓度是否高于 A 点","D. H 点是否低于 D 点"],"correct_index":1,"explanation":"一昼夜后罩内 CO₂ 浓度降低（I 点低于 A 点），说明净吸收了 CO₂ 合成有机物，植物体内有机物总量增加，选 B。","subtitle":"同学们考考你：密闭罩里 CO₂ 少了还是多了，才代表植物长胖了？"},{"tier":"拔高防坑","countdown_sec":20,"stem":"【细胞 vs 整株陷阱】在 D 点（整株植物光合速率 = 呼吸速率）时刻，对于该植物单个进行光合作用的「叶肉细胞」而言（ ）","options":["A. 光合速率等于自身呼吸速率","B. 光合速率大于自身呼吸速率","C. 光合速率小于自身呼吸速率","D. 不进行呼吸作用"],"correct_index":1,"explanation":"高考高频压轴坑！根、茎等非绿色细胞只呼吸不光合，因此「整株光合 = 整株呼吸」时，干活的叶肉细胞必须产出多余有机物养活根细胞，即叶肉细胞自身光合速率 \u003e 自身呼吸速率！选 B！","subtitle":"终极压轴坑！整株收支平衡时，负责干活的叶肉细胞必须「赚大于花」！"}],"feynman_prompt":"请用 30 秒口述：为什么在整株植物「光合 = 呼吸」的 D 点，单个叶肉细胞的光合速率反而「大于」它自己的呼吸速率？","subtitles":{"stage1":"高考生物曲线高频雷区：把 CO₂ 最高拐点 D 错当成了光合作用启动点！","stage2":"三张卡片把拐点、积累谷底和昼夜盈亏三条定律一次打通。","stage3":"盯住斜率归零点、下坡净积累段和首尾高度差，曲线题秒解。","stage4":"背牢密闭曲线三口诀，所有光合呼吸图像题稳拿高分。","stage5":"同学们考考你！第二关专考「整株 vs 叶肉细胞」高考压轴陷阱！","stage6":"讲通叶肉细胞要替根细胞打工的逻辑，光合呼吸曲线彻底通关。"},"review":{"mode":"standard","mastery_level":0,"repetitions":0,"interval_days":1,"ease_factor":2.2,"next_review_at":"2026-12-31","history":[]}},{"id":"GZ-GEO-001","created_at":"2026-12-30T05:39:29.448Z","updated_at":"2026-12-30T05:39:29.448Z","stage":"高中","grade":"高中·高一","subject":"地理","title":"热力环流等压面「高压上凸、低压下凹」与海陆风昼夜转向","source":"高考自然地理核心 · 大气热力环流","difficulty":"中档","exam_tags":["热力环流","等压面判读","高压上凸低压下凹","海陆风"],"question":{"stem":"关于大气热力环流中气压分布与等压面形态的说法，下列完全正确的一项是（ ）","options":["A. 近地面受热处空气上升，近地面形成高压，等压面向上凸起","B. 高空气压一定低于近地面气压；无论近地面还是高空，高压处等压面均向上凸、低压处向下凹","C. 夜晚陆地降温快气温低，风从海洋吹向陆地形成海风","D. 水平方向上风总是从气温低的地方吹向气温高的地方"],"correct_answer":"B. 高空气压一定低于近地面气压；无论近地面还是高空，高压处等压面均向上凸、低压处向下凹","student_answer":"A. 近地面受热处空气上升，近地面形成高压，等压面向上凸起","student_thought":"看到空气「上升」以为往上顶所以近地面气压变高、等压面向上凸，把近地面和高空气压高低记反了，选了 A。","figure_svg":"\u003csvg viewBox=\"0 0 380 148\" xmlns=\"http://www.w3.org/2000/svg\"\u003e\u003crect width=\"380\" height=\"148\" rx=\"10\" fill=\"#ffffff\"/\u003e\u003crect x=\"22\" y=\"108\" width=\"164\" height=\"24\" fill=\"#fee2e2\" stroke=\"#e11d48\"/\u003e\u003ctext x=\"58\" y=\"124\" font-size=\"11.5\" font-weight=\"bold\" fill=\"#be123c\"\u003e受热区 (近地低压)\u003c/text\u003e\u003crect x=\"194\" y=\"108\" width=\"164\" height=\"24\" fill=\"#e0f2fe\" stroke=\"#0284c7\"/\u003e\u003ctext x=\"232\" y=\"124\" font-size=\"11.5\" font-weight=\"bold\" fill=\"#0369a1\"\u003e冷却区 (近地高压)\u003c/text\u003e\u003cpath d=\"M 24 96 Q 104 114 190 96 Q 276 78 356 96\" fill=\"none\" stroke=\"#d97706\" stroke-width=\"2.2\"/\u003e\u003ctext x=\"24\" y=\"88\" font-size=\"10.5\" font-weight=\"bold\" fill=\"#b45309\"\u003e近地等压面：低凹高凸\u003c/text\u003e\u003cpath d=\"M 24 38 Q 104 18 190 38 Q 276 56 356 38\" fill=\"none\" stroke=\"#7c3aed\" stroke-width=\"2.2\"/\u003e\u003ctext x=\"220\" y=\"24\" font-size=\"10.5\" font-weight=\"bold\" fill=\"#6d28d9\"\u003e高空等压面相反(高凸低凹)\u003c/text\u003e\u003cline x1=\"104\" y1=\"104\" x2=\"104\" y2=\"44\" stroke=\"#e11d48\" stroke-width=\"2.2\"/\u003e\u003cpolygon points=\"100,50 104,40 108,50\" fill=\"#e11d48\"/\u003e\u003cline x1=\"276\" y1=\"44\" x2=\"276\" y2=\"104\" stroke=\"#0284c7\" stroke-width=\"2.2\"/\u003e\u003cpolygon points=\"272,98 276,108 280,98\" fill=\"#0284c7\"/\u003e\u003cline x1=\"248\" y1=\"96\" x2=\"132\" y2=\"96\" stroke=\"#059669\" stroke-width=\"2.2\"/\u003e\u003cpolygon points=\"138,92 128,96 138,100\" fill=\"#059669\"/\u003e\u003c/svg\u003e","image_data_url":""},"diagnosis":{"root_cause_code":"CALCULATION_EXPRESSION","root_cause_label":"运算与规范失分","secondary_codes":["CONCEPT_CONFUSION"],"fatal_breakpoint":"混淆了空气上升运动与近地面气压的关系：空气受热上升把近地面空气「抽走」，导致近地面空气变稀薄形成「低压」（等压面向下凹），而在高空堆积形成「高压」（等压面向上凸）。","cognitive_inversion":"热力环流因果链死记四步：受热膨胀上升 → 近地失气变「低压（凹）」→ 高空聚气变「高压（凸）」→ 同一水平面永远高压吹向低压；且垂直方向永远近地面气压 \u003e 高空气压！","scoring_alert":"高考易错辨析：D 项「风总从低温吹向高温」错误！高空风是从受热区上空（高压）吹向冷却区上空（低压）的！"},"knowledge_cards":[{"tag":"因果锁链","title":"受热上升 ⇒ 近地低压、高空高压","summary":"近地面空气上升流失变「低压」，高空空气积聚变「高压」","detail":"冷却下沉则相反：近地面空气堆积成「高压」，高空流出成「低压」。同一地点近地面与高空气压性质正好相反！","subtitle":"空气受热往上升，把近地面抽空成了低压，把高空堆成了高压！"},{"tag":"形态铁律","title":"高压上凸，低压下凹（高空近地通用）","summary":"无论近地面还是高空，气压高的地方等压面一律向上凸，低的向下凹","detail":"同时记住绝对大小规律：海拔越高气压越低，因此近地面低压的气压值仍然远高于高空高压！","subtitle":"记住「高凸低凹」四字真言，顺手牢记高空气压绝对值永远小于近地面！"},{"tag":"海陆风口诀","title":"白天海风，夜晚陆风","summary":"白天陆地升温快成低压 ⇒ 海风吹向陆；夜晚陆地降温快成高压 ⇒ 陆风吹向海","detail":"C 项说夜晚吹海风正好说反！风名以「来向」命名：从海吹来叫海风，从陆吹来叫陆风。","subtitle":"白天陆地热吹海风，夜晚陆地冷吹陆风，风名永远看它从哪吹来！"}],"solution_steps":[{"step_no":1,"title":"纠正 A 项上升气压误区","action":"近地面受热上升使近地面形成低压、等压面向下凹（不是高压上凸），排除 A。","checkpoint":"画简图：上升箭头底端标 L（低压）、顶端标 H（高压）。","scoring_point":"气压判定 +1 分"},{"step_no":2,"title":"排查 C/D 项海陆风与高空风","action":"夜晚陆地冷高压吹陆风（排除 C）；高空风自受热区上空吹向冷却区上空，并非总由低温吹向高温（排除 D）。","checkpoint":"易错红灯：风只服从「高压吹向低压」，不直接服从「低温吹向高温」！","scoring_point":"逻辑排雷 +1 分"},{"step_no":3,"title":"验证 B 项双定律完全正确","action":"海拔越高气压越低，故高空气压恒低于近地面；且等压面遵循「高压上凸、低压下凹」，选 B。","checkpoint":"记牢气压排序：近地高压 \u003e 近地低压 \u003e 高空高压 \u003e 高空低压。","scoring_point":"满分锁定 +2 分"}],"pitfall_rule":{"mnemonic":"热力环流四句诗：热升近低高空高，高凸低凹准没错；近地气压总比高空大，昼吹海风夜陆风。","wrong_vs_right":[{"dimension":"受热区气压","wrong":"空气上升顶着所以近地面高压","right":"空气上升抽走质量 ⇒ 近地低压（凹）、高空高压（凸）"},{"dimension":"四点气压排序","wrong":"以为高空高压比近地低压气压高","right":"近地高压 \u003e 近地低压 \u003e 高空高压 \u003e 高空低压"}]},"variant_quizzes":[{"tier":"同模迁移","countdown_sec":15,"stem":"某沿海城市拍摄海边长发飘向陆地的浪漫镜头，为了呈现自然海风把头发吹向陆地的效果，最适合选择什么时段拍摄？（ ）","options":["A. 午夜 0:00","B. 凌晨 4:00","C. 午后 14:00","D. 深夜 23:00"],"correct_index":2,"explanation":"头发飘向陆地需要「海风」（风从海吹向陆）。午后 14:00 陆地气温最高形成热低压，海面气压相对较高，盛行海风，选 C！","subtitle":"同学们考考你：想拍海风把长发吹向陆地，白天午后拍还是半夜拍？"},{"tier":"拔高防坑","countdown_sec":20,"stem":"【四点排序压轴】热力环流中，A(近地受热)、B(近地冷却)、C(B高空)、D(A高空) 四点气压从高到低的正确排序是（ ）","options":["A. B \u003e A \u003e D \u003e C","B. B \u003e D \u003e A \u003e C","C. A \u003e B \u003e C \u003e D","D. D \u003e B \u003e A \u003e C"],"correct_index":0,"explanation":"近地面永远大于高空（B、A \u003e D、C）；近地面冷高压 \u003e 热低压（B \u003e A）；高空受热区上空高压 \u003e 冷却区上空低压（D \u003e C）。合起来 B \u003e A \u003e D \u003e C，选 A！","subtitle":"高考必杀四点排序！记住近地恒大于高空，高空高低与近地刚好相反！"}],"feynman_prompt":"请用 30 秒口述：为什么热力环流里「高空高压」的气压值反而比「近地低压」更小？","subtitles":{"stage1":"高中地理热力环流头号坑：把受热上升错记成近地面高压，一步错满盘皆错！","stage2":"三张卡片把「热升近低」「高凸低凹」和昼夜海陆风彻底打通。","stage3":"随手画一个环流框标出 L 和 H，所有气压排序题 10 秒全对。","stage4":"背牢热力环流四句诗，大气运动大题从此不再丢分。","stage5":"同学们考考你！海边拍戏选时段和四点气压排序两关，来战！","stage6":"讲清海拔决定气压绝对值、热力决定水平差异，热力环流彻底毕业。"},"review":{"mode":"standard","mastery_level":0,"repetitions":0,"interval_days":1,"ease_factor":2.5,"next_review_at":"2026-12-31","history":[]}},{"id":"GZ-ENG-001","created_at":"2026-12-30T05:39:29.556Z","updated_at":"2026-12-30T05:39:29.556Z","stage":"高中","grade":"高中·高二","subject":"英语","title":"定语从句 which/that vs 名词性从句 what 缺成分解剖法","source":"高考英语语法填空高频 · 三大从句引导词辨析","difficulty":"中档","exam_tags":["定语从句","名词性从句","what与that辨析","高考语法填空"],"question":{"stem":"The school will build a new AI lab next year, ______ is exactly ______ all the students have been looking forward to.","options":["A. that; that","B. which; what","C. which; that","D. what; which"],"correct_answer":"B. which; what","student_answer":"C. which; that","student_thought":"第一空知道非限制性定语从句不能用 that 选了 which；第二空看见后面好像是个完整句子，顺手填了 that，没发现 look forward to 后面缺宾语，选了 C。","figure_svg":"\u003csvg viewBox=\"0 0 380 134\" xmlns=\"http://www.w3.org/2000/svg\"\u003e\u003crect width=\"380\" height=\"134\" rx=\"10\" fill=\"#ffffff\"/\u003e\u003crect x=\"14\" y=\"16\" width=\"166\" height=\"102\" rx=\"8\" fill=\"#eff6ff\" stroke=\"#2563eb\" stroke-width=\"1.8\"/\u003e\u003ctext x=\"24\" y=\"38\" font-size=\"12\" font-weight=\"bold\" fill=\"#1e40af\"\u003e第一空：逗号后非限定从\u003c/text\u003e\u003ctext x=\"24\" y=\"60\" font-size=\"11.5\" fill=\"#1e3a8a\"\u003e指代前面整件事\u003c/text\u003e\u003ctext x=\"24\" y=\"80\" font-size=\"11.5\" fill=\"#e11d48\"\u003e✕ 禁用 that / what\u003c/text\u003e\u003ctext x=\"24\" y=\"102\" font-size=\"12\" font-weight=\"bold\" fill=\"#059669\"\u003e✓ 锁定 which！\u003c/text\u003e\u003crect x=\"196\" y=\"16\" width=\"170\" height=\"102\" rx=\"8\" fill=\"#fffbeb\" stroke=\"#d97706\" stroke-width=\"1.8\"/\u003e\u003ctext x=\"206\" y=\"38\" font-size=\"12\" font-weight=\"bold\" fill=\"#92400e\"\u003e第二空：is 后表语从句\u003c/text\u003e\u003ctext x=\"206\" y=\"60\" font-size=\"11.5\" fill=\"#78350f\"\u003e查成分：look forward to [缺宾语!]\u003c/text\u003e\u003ctext x=\"206\" y=\"80\" font-size=\"11.5\" fill=\"#e11d48\"\u003e✕ that 不作成分，放不进去\u003c/text\u003e\u003ctext x=\"206\" y=\"102\" font-size=\"12\" font-weight=\"bold\" fill=\"#059669\"\u003e✓ 缺物作宾语 ⇒ 选 what！\u003c/text\u003e\u003c/svg\u003e","image_data_url":""},"diagnosis":{"root_cause_code":"REASONING_BREAKPOINT","root_cause_label":"逻辑推导卡点","secondary_codes":["CONCEPT_CONFUSION"],"fatal_breakpoint":"未对表语从句做主谓宾成分扫描，漏看了句尾介词 to 后面「缺少宾语」，从而错用了在名词性从句中不作任何成分的 that。","cognitive_inversion":"高考英语从句引导词只有一把手术刀：「先判从句类型（定从找先行词 / 名从看位置），再查从句缺不缺主干成分（主/宾/表）！」名词性从句里：不缺成分用 that，缺人用 who，缺物/事用 what！","scoring_alert":"高考语法填空每年必考 1–2 空从句引导词，死背「非限制性定从不用 that、名词性从句缺主宾表用 what」可直接稳拿 3 分。"},"knowledge_cards":[{"tag":"第一把锁","title":"非限制性定语从句禁令","summary":"逗号后面引导非限制性定语从句指代整件事，绝对禁用 that，必须用 which","detail":"本题第一空指代「学校明年新建 AI 实验室」这件事并在从句中作主语，因此唯一答案是 which。","subtitle":"逗号后指代整件事的非限制性定语从句，绝对禁止用 that，秒选 which！"},{"tag":"第二把锁","title":"名词性从句：that 不缺，what 必缺","summary":"名词性从句（主/宾/表/同位语）中，缺主/宾/表指物必须用 what（= the thing that）","detail":"扫描从句 all the students have been looking forward to [ ]：介词 to 后面光秃秃缺了宾语！因此必须用能充当宾语的 what。","subtitle":"扫描到句尾介词 to 后缺宾语！that 不作成分顶不上，只能派 what 出场！"},{"tag":"避坑对比","title":"what 绝不能引导定语从句","summary":"前面一旦有先行词（如 the thing / the lab），严禁填 what","detail":"如果原句把第二空改成 is exactly the thing ______ students look forward to，有了先行词 the thing，就立刻改填 that/which！","subtitle":"记住铁律：what 自带先行词，前面一旦出现先行词立刻禁填 what！"}],"solution_steps":[{"step_no":1,"title":"判定第一空非限制性定语从句","action":"逗号后从句缺主语且指代前文整件事，非限制性定语从句禁用 that，第一空锁定 which。","checkpoint":"若逗号后置于句首也可用 As，但在句中非限指代前句首选 which。","scoring_point":"第一空 +1.5 分"},{"step_no":2,"title":"解剖第二空表语从句成分","action":"is 后为表语从句；扫描从句发现短语 look forward to 末尾缺少宾语，需填「指物且作宾语」的连接代词 what（不缺成分才填 that），选 B。","checkpoint":"易错红灯：看清句尾悬空的介词 to / for / about，它们往往就是缺宾语的铁证！","scoring_point":"第二空 +1.5 分"}],"pitfall_rule":{"mnemonic":"从句解剖两步法：逗号非限禁用 that 选 which；名从扫尾查成分，不缺 that 缺物 what，有先行词禁 what。","wrong_vs_right":[{"dimension":"名从 that vs what","wrong":"凭语感随便填 that","right":"查从句主谓宾：完整不缺填 that；缺主/宾/表且指物填 what"},{"dimension":"有先行词时","wrong":"见到缺宾语就无脑填 what","right":"先看前面有没有先行词（the thing）：有先行词是定从，填 that/which"}]},"variant_quizzes":[{"tier":"同模迁移","countdown_sec":15,"stem":"______ matters most in senior high study is not how many hours you sit, but how deeply you review your mistakes.","options":["A. That","B. What","C. Which","D. It"],"correct_index":1,"explanation":"句首主语从句「______ matters most」缺少主语且指「最重要的事」，缺主语指物锁定 B. What！","subtitle":"同学们考考你：主语从句 matters 前面光秃秃缺了主语，that 和 what 谁能顶上？"},{"tier":"拔高防坑","countdown_sec":20,"stem":"【先行词反杀】The new AI lab is the very thing ______ all the students have been looking forward to.","options":["A. what","B. that","C. where","D. why"],"correct_index":1,"explanation":"看清空格前面出现了先行词 the very thing！因此这是「定语从句」而不是表语从句，what 严禁引导定语从句；且先行词被 the very 修饰，必须选 B. that！","subtitle":"反套路来了！空格前面多出先行词 the very thing，what 立刻出局！"}],"feynman_prompt":"请用 30 秒口述：为什么 is exactly ______ look forward to 填 what，而加上 the very thing 后就必须改填 that？","subtitles":{"stage1":"高考英语语法填空高频坑：没扫到句尾介词 to 缺宾语，把 what 错填成了 that！","stage2":"三张卡片学会从句解剖术：先判类型，再扫成分，彻底告别凭语感瞎蒙。","stage3":"盯紧逗号和句尾悬空介词，两空三秒双锁定。","stage4":"背牢「不缺 that、缺物 what、有先行词禁 what」，三大从句满分稳拿。","stage5":"同学们考考你！主语从句缺主语与先行词反杀两关，开始计时！","stage6":"讲清 what 为何自带先行词、为何不能进定从，高考语法填空稳了。"},"review":{"mode":"standard","mastery_level":0,"repetitions":0,"interval_days":1,"ease_factor":2.5,"next_review_at":"2026-12-31","history":[]}},{"id":"GZ-CHN-001","created_at":"2026-12-30T05:39:29.556Z","updated_at":"2026-12-30T05:39:29.556Z","stage":"高中","grade":"高中·高三","subject":"语文","title":"高考现代文信息类文本「强加因果 / 偷换时态 / 扩大范围」命题陷阱","source":"高考语文新课标Ⅰ卷高频 · 信息类文本客观选择题","difficulty":"中档","exam_tags":["信息类文本","偷换时态","强加因果","扩大范围","高考必考"],"question":{"stem":"【原文节选】「研究表明，AI 辅助错题诊断有望在未来三年内显著降低学生的重复刷题耗时，部分试点中学已将其纳入晚自习工具链，但教师的面对面启发仍不可替代。」\n下列对原文内容的理解和分析，完全正确的一项是（ ）","options":["A. AI 辅助错题诊断已经彻底消除了全国中学学生的重复刷题耗时。","B. 因为部分试点中学已引入 AI 诊断工具，所以教师的面对面启发正逐步被替代。","C. AI 辅助错题诊断在未来具有提升复习效率的潜力，但不能取代教师面对面的教学启发。","D. 只要使用 AI 辅助错题诊断，所有高中生就能在未来三年内大幅提高考试成绩。"],"correct_answer":"C. AI 辅助错题诊断在未来具有提升复习效率的潜力，但不能取代教师面对面的教学启发。","student_answer":"A. AI 辅助错题诊断已经彻底消除了全国中学学生的重复刷题耗时。","student_thought":"快速扫读时看到原文提到「降低重复刷题耗时」，没细抠 A 项里「已经」「彻底消除」「全国中学」三个被篡改的限定词，选了 A。","figure_svg":"\u003csvg viewBox=\"0 0 380 132\" xmlns=\"http://www.w3.org/2000/svg\"\u003e\u003crect width=\"380\" height=\"132\" rx=\"10\" fill=\"#ffffff\"/\u003e\u003ctext x=\"16\" y=\"23\" font-size=\"12.5\" font-weight=\"bold\" fill=\"#0f172a\"\u003e高考信息类文本四大设错手术刀（逐词回文比对）\u003c/text\u003e\u003crect x=\"16\" y=\"34\" width=\"168\" height=\"40\" rx=\"6\" fill=\"#fff1f2\" stroke=\"#e11d48\"/\u003e\u003ctext x=\"24\" y=\"50\" font-size=\"11.5\" font-weight=\"bold\" fill=\"#be123c\"\u003e① 偷换时态：有望 → 已经\u003c/text\u003e\u003ctext x=\"24\" y=\"65\" font-size=\"10.5\" fill=\"#881337\"\u003e未然改已然，立刻画叉!\u003c/text\u003e\u003crect x=\"196\" y=\"34\" width=\"168\" height=\"40\" rx=\"6\" fill=\"#fffbeb\" stroke=\"#d97706\"/\u003e\u003ctext x=\"204\" y=\"50\" font-size=\"11.5\" font-weight=\"bold\" fill=\"#92400e\"\u003e② 扩大范围：部分 → 全国/所有\u003c/text\u003e\u003ctext x=\"204\" y=\"65\" font-size=\"10.5\" fill=\"#78350f\"\u003e部分改全部、降低改消除!\u003c/text\u003e\u003crect x=\"16\" y=\"84\" width=\"168\" height=\"40\" rx=\"6\" fill=\"#f3e8ff\" stroke=\"#7c3aed\"/\u003e\u003ctext x=\"24\" y=\"100\" font-size=\"11.5\" font-weight=\"bold\" fill=\"#6d28d9\"\u003e③ 强加因果/曲解：因为…所以…\u003c/text\u003e\u003ctext x=\"24\" y=\"115\" font-size=\"10.5\" fill=\"#5b21b6\"\u003e原是转折「但不可替代」!\u003c/text\u003e\u003crect x=\"196\" y=\"84\" width=\"168\" height=\"40\" rx=\"6\" fill=\"#ecfdf5\" stroke=\"#059669\"/\u003e\u003ctext x=\"204\" y=\"100\" font-size=\"11.5\" font-weight=\"bold\" fill=\"#047857\"\u003e④ 绝对化条件：只要…就…\u003c/text\u003e\u003ctext x=\"204\" y=\"115\" font-size=\"10.5\" fill=\"#065f46\"\u003e必要/可能条件偷换成充分!\u003c/text\u003e\u003c/svg\u003e","image_data_url":""},"diagnosis":{"root_cause_code":"COGNITIVE_TRAP","root_cause_label":"思维定式陷阱","secondary_codes":["CONSTRAINT_BLINDNESS"],"fatal_breakpoint":"只比对了主干名词，忽略了高考命题人最擅长的「修饰限定词微调」：把「有望（未然）」改成「已经（已然）」，把「显著降低」改成「彻底消除」，把「部分试点」扩大成「全国中学」。","cognitive_inversion":"做高考信息类选择题，永远用笔专门圈四类高危敏感词：① 时间词（已经/将要/有望）；② 范围程度词（部分/所有/彻底/唯一）；③ 逻辑关联词（因为…所以…/只要…就…）；④ 肯定否定词（不可替代/正被替代）！","scoring_alert":"高考前 3 道现代文客观题每题 3 分共 9 分，是语文冲 120+ 的保底基石，必须做到零失误。"},"knowledge_cards":[{"tag":"高危词一","title":"已然 vs 未然（偷换时态）","summary":"原文「有望/预计/将」绝不能换成「已经/实现了」","detail":"A 项一口气踩了三个雷：未然改已然（有望→已经）、程度夸大（降低→彻底消除）、以偏概全（部分试点→全国中学）。","subtitle":"看到「有望」被改成「已经」，不用犹豫直接画叉——经典未然改已然！"},{"tag":"高危词二","title":"逻辑强加与曲解文意","summary":"原文转折关系「但不可替代」被 B 项偷换成因果且语义相反","detail":"见到选项里出现原文没有的「因为…所以…」「从而导致」，必须回原文核查前后两句是否存在真实因果。","subtitle":"原文是转折「不可替代」，选项硬编「因为所以正被替代」，双重曲解！"},{"tag":"高危词三","title":"「只要…就…」绝对化陷阱","summary":"原文只说有望降低刷题耗时，D 项偷换成「只要使用就能大幅提分」","detail":"高考中凡出现「只要…就…」「凡是…都…」「完全/彻底/唯一」等绝对词，80% 是设错雷区，必须逐字回原文核对！","subtitle":"「只要…就…」和「所有」一出场，立刻拉响绝对化红色警报！"}],"solution_steps":[{"step_no":1,"title":"圈敏感词回原文逐一比对 A","action":"圈出 A 项「已经」「彻底消除」「全国中学」，与原文「有望」「显著降低」「部分试点」逐词对照，三处失实，排除 A。","checkpoint":"易错红灯：千万别只看大意相似就勾，要逐个限定词做体检！","scoring_point":"精读比对 +1 分"},{"step_no":2,"title":"查逻辑关系排除 B 与 D","action":"B 项强加因果且违背原文「不可替代」；D 项「只要…就…」「所有」「大幅提高成绩」于文无据且绝对化，排除 B、D。","checkpoint":"核对每一个关联词是否在原文成立。","scoring_point":"逻辑排雷 +1 分"},{"step_no":3,"title":"核实 C 项同义转述","action":"「有望显著降低耗时」对应「未来具有提升效率的潜力」，「仍不可替代」对应「不能取代」，忠实原文，选 C。","checkpoint":"高考正确选项往往是精准的「同义转述」而非死抄原句。","scoring_point":"满分锁定 +1 分"}],"pitfall_rule":{"mnemonic":"信息比对四必圈：圈时态（已未然）、圈范围（全与偏）、圈关联（因果条件）、圈绝对（彻底唯一）。","wrong_vs_right":[{"dimension":"阅读策略","wrong":"凭整体印象选「看起来最像原文话题」的选项","right":"动笔圈敏感限定词，逐词回原文定位做 1 对 1 体检"},{"dimension":"同义转述","wrong":"看到换了词就以为不对","right":"区分「合理同义转述（有望→有潜力）」与「偷换范围/时态」"}]},"variant_quizzes":[{"tier":"同模迁移","countdown_sec":15,"stem":"原文：「某科研团队初步验证了新型固态电池在实验室条件下的高安全性，距离大规模量产仍需攻克成本瓶颈。」下列选项犯了「偷换时态 + 扩大范围」错误的是（ ）","options":["A. 新型固态电池在实验室阶段展现出较好的安全性能","B. 成本问题是目前制约该电池走向大规模量产的重要因素","C. 新型固态电池已经在全球范围内实现大规模低成本量产","D. 该项研究目前仍处于实验室验证与攻关阶段"],"correct_index":2,"explanation":"C 项把「仍需攻克」改为「已经实现（未然改已然）」，又无中生有扩大为「全球范围内低成本」，选 C。","subtitle":"同学们考考你：一眼扫出哪一项把「仍需攻克」篡改成了「已经实现」？"},{"tier":"拔高防坑","countdown_sec":20,"stem":"【反向甄别】原文：「只有坚持长期深度复盘，才有可能彻底摆脱同类错题的反复失分。」下列转述最精准的一项是（ ）","options":["A. 只要坚持深度复盘，就一定不会再错任何题目","B. 坚持长期深度复盘，是彻底摆脱同类错题反复失分的必要条件","C. 不需要深度复盘，也能轻松杜绝同类错题失分","D. 偶尔复盘一次即可保证彻底不丢分"],"correct_index":1,"explanation":"原文「只有…才…」是必要条件！A 项把必要条件偷换成充分条件「只要…就…」（经典设错）；B 项精准转述为「必要条件」，选 B！","subtitle":"高考逻辑王牌考点！「只有…才…」绝不能偷换成「只要…就…」！"}],"feynman_prompt":"请用 30 秒口述：为什么高考信息类文本里，把原文的「只有 A，才 B」改写成「只要 A，就 B」一定是错的？","subtitles":{"stage1":"高考语文现代文失分根源：只看大意不圈限定词，一头撞进时态和范围陷阱！","stage2":"三张高危词卡片装进脑子，信息比对题从此像做数学题一样精准。","stage3":"逐词圈出时态、范围、关联和绝对词，回原文一比一个准。","stage4":"背下「四必圈」口诀，高考现代文 9 分基础盘稳稳锁死。","stage5":"同学们考考你！第二关专考「只有才 vs 只要就」逻辑互换，接招！","stage6":"讲清必要条件和充分条件的区别，信息类客观题彻底毕业。"},"review":{"mode":"standard","mastery_level":0,"repetitions":0,"interval_days":1,"ease_factor":2.5,"next_review_at":"2026-12-31","history":[]}},{"id":"GZ-POL-001","created_at":"2026-12-30T05:39:29.556Z","updated_at":"2026-12-30T05:39:29.556Z","stage":"高中","grade":"高中·高二","subject":"政治","title":"宏观调控「财政政策 vs 货币政策」主客体与传导链条混淆","source":"高考政治经济与社会高频 · 科学宏观调控","difficulty":"中档","exam_tags":["财政政策","货币政策","宏观调控传导题","高考高频"],"question":{"stem":"面对经济下行压力、有效需求不足的局面，我国需要实施积极的宏观调控政策以刺激消费和投资。下列属于「积极的财政政策」且传导路径完全正确的是（ ）","options":["A. 央行下调存款准备金率 → 释放市场流动性 → 降低企业融资难度 → 扩大生产投资","B. 提高个人所得税起征点并增发超长期特别国债 → 增加居民可支配收入与基建投入 → 扩大社会总需求 → 促进经济回升","C. 提高银行存贷款基准利率 → 减少市场货币供应量 → 刺激居民扩大消费 → 拉动经济增长","D. 缩减财政民生支出 → 增加财政盈余 → 激发企业研发创新活力 → 扩大社会总需求"],"correct_answer":"B. 提高个人所得税起征点并增发超长期特别国债 → 增加居民可支配收入与基建投入 → 扩大社会总需求 → 促进经济回升","student_answer":"A. 央行下调存款准备金率 → 释放市场流动性 → 降低企业融资难度 → 扩大生产投资","student_thought":"看到 A 项的推导链条完全合乎逻辑且确实刺激经济，漏看了题干限定的是「积极的财政政策」，而央行降准属于货币政策，选了 A。","figure_svg":"\u003csvg viewBox=\"0 0 380 138\" xmlns=\"http://www.w3.org/2000/svg\"\u003e\u003crect width=\"380\" height=\"138\" rx=\"10\" fill=\"#ffffff\"/\u003e\u003crect x=\"14\" y=\"14\" width=\"168\" height=\"110\" rx=\"8\" fill=\"#fffbeb\" stroke=\"#d97706\" stroke-width=\"1.8\"/\u003e\u003ctext x=\"24\" y=\"36\" font-size=\"12.5\" font-weight=\"bold\" fill=\"#92400e\"\u003e财政政策（财政部/政府）\u003c/text\u003e\u003ctext x=\"24\" y=\"58\" font-size=\"11.5\" fill=\"#78350f\"\u003e工具：税、费、债、支、补\u003c/text\u003e\u003ctext x=\"24\" y=\"79\" font-size=\"11.5\" font-weight=\"bold\" fill=\"#059669\"\u003e积极(扩张)：减税降费、增支发债\u003c/text\u003e\u003ctext x=\"24\" y=\"100\" font-size=\"11\" fill=\"#64748b\"\u003e紧缩：加税、减支、缩赤字\u003c/text\u003e\u003ctext x=\"24\" y=\"117\" font-size=\"10.5\" fill=\"#b45309\"\u003e★ 看关键词：税/国债/补贴/赤字\u003c/text\u003e\u003crect x=\"198\" y=\"14\" width=\"168\" height=\"110\" rx=\"8\" fill=\"#eff6ff\" stroke=\"#2563eb\" stroke-width=\"1.8\"/\u003e\u003ctext x=\"208\" y=\"36\" font-size=\"12.5\" font-weight=\"bold\" fill=\"#1e40af\"\u003e货币政策（中国人民银行）\u003c/text\u003e\u003ctext x=\"208\" y=\"58\" font-size=\"11.5\" fill=\"#1e3a8a\"\u003e工具：利率、存准率、信贷规模\u003c/text\u003e\u003ctext x=\"208\" y=\"79\" font-size=\"11.5\" font-weight=\"bold\" fill=\"#059669\"\u003e宽松(扩张)：降息、降准、放贷\u003c/text\u003e\u003ctext x=\"208\" y=\"100\" font-size=\"11\" fill=\"#64748b\"\u003e紧缩：加息、提准、收紧信贷\u003c/text\u003e\u003ctext x=\"208\" y=\"117\" font-size=\"10.5\" fill=\"#1d4ed8\"\u003e★ 看主体：央行/利率/准备金\u003c/text\u003e\u003c/svg\u003e","image_data_url":""},"diagnosis":{"root_cause_code":"CONSTRAINT_BLINDNESS","root_cause_label":"审题漏条件","secondary_codes":["CONCEPT_CONFUSION"],"fatal_breakpoint":"被 A 项正确的经济学传导链条迷惑，漏审了题干硬限定词「积极的财政政策」——央行降准属于货币政策，不符合题干政策类型要求！","cognitive_inversion":"高考政治传导题双审铁律：① 先审起点（主体与政策类别对不对：财政找「税债支补」、货币找「央行利率准」）；② 再审箭头（方向反没反：加息/减支是给过热经济降温，不是刺激需求）！","scoring_alert":"高考经济传导题最经典的「真命题干扰项」：选项本身完全正确，但跟题干限定的政策种类（财政 vs 货币）不匹配，一眼不盯起点就会掉坑！"},"knowledge_cards":[{"tag":"一秒分类","title":"财政看「税债支」，货币看「央行率」","summary":"税收、国债、财政支出与补贴 = 财政政策；央行、利率、存款准备金率 = 货币政策","detail":"A 项虽然逻辑无懈可击，但起点是「央行下调存款准备金率」，属于稳健/适度宽松的货币政策，不符合题干「财政政策」限定！","subtitle":"A 项写得再对也得划掉！央行降准是货币政策，不是财政政策！"},{"tag":"冷热方向","title":"经济冷用扩张（降税降息），经济热用紧缩（加税加息）","summary":"经济下行要放水刺激：减税增支发国债 / 降息降准；通胀过热才加息减支","detail":"C 项提高利率、D 项缩减支出都是紧缩降温手段，会抑制而不是刺激需求，箭头方向彻底反了。","subtitle":"经济冷就放水（减税降息），经济过热才抽水（加税加息），方向绝不能反！"},{"tag":"传导校验","title":"传导题断链检查法","summary":"逐个箭头检验「能否直接推出下一步」，防止跨步硬凑或因果倒置","detail":"B 项提高个税起征点（减税）+ 增发特别国债（扩投资）⇒ 增收入与基建 ⇒ 扩总需求 ⇒ 稳增长，起点与每一跳都严丝合缝。","subtitle":"传导题就像多米诺骨牌：先查第一张牌对不对，再查每一推合不合理！"}],"solution_steps":[{"step_no":1,"title":"先审题干限定排除 A（政策错位）","action":"题干明确限定「积极的财政政策」，A 项起点「央行下调存款准备金率」属于货币政策，直接排除。","checkpoint":"易错红灯：选项本身正确 ≠ 符合题干要求！","scoring_point":"审题锁定 +1 分"},{"step_no":2,"title":"再查调控方向排除 C 与 D","action":"C 项提高利率属于紧缩货币政策且抑制消费（错）；D 项缩减财政支出属于紧缩财政政策，会缩小而非扩大总需求（错）。","checkpoint":"经济下行期要选扩张性举措。","scoring_point":"方向排雷 +1 分"},{"step_no":3,"title":"核对 B 项起点与全链路","action":"提高个税起征点（减税）与增发特别国债均属积极财政政策，经由增收增投有效扩大社会总需求，选 B。","checkpoint":"确认起点与终点完美闭环。","scoring_point":"满分锁定 +2 分"}],"pitfall_rule":{"mnemonic":"宏调传导两把尺：先量起点（财政税债支、货币央行率），再量方向（冷降热升莫颠倒）。","wrong_vs_right":[{"dimension":"真命题干扰","wrong":"只看推导通顺就选了央行降准","right":"第一眼先核对题干要「财政」还是「货币」"},{"dimension":"调控方向","wrong":"混淆利率升降对消费投资的作用","right":"降息降准刺激消费投资；加息提准抑制过热通胀"}]},"variant_quizzes":[{"tier":"同模迁移","countdown_sec":15,"stem":"为支持中小微科技企业缓解融资贵、融资难问题，下列属于「货币政策」且传导正确的是（ ）","options":["A. 财政部提高研发费用加计扣除比例 → 减轻企业税负 → 增强创新动力","B. 央行定向降准并下调支小再贷款利率 → 商业银行信贷投放增加且融资成本下降 → 缓解小微企业资金压力","C. 央行提高存贷款基准利率 → 企业贷款利息减少 → 扩大生产规模","D. 政府增发地方专项债 → 直接增加小微企业银行存款 → 降低融资成本"],"correct_index":1,"explanation":"A、D 属于财政政策直接排除；C 提高利率会增加而非减少贷款利息；B 由央行定向降准降息出发，精准属货币政策且传导严密，选 B。","subtitle":"同学们考考你：这次题干反过来考「货币政策」，你能一秒刷掉财政干扰项吗？"},{"tier":"拔高防坑","countdown_sec":20,"stem":"【细节杀手】下列关于财政与货币政策表述中，最严谨的一项是（ ）","options":["A. 提高存款准备金率属于积极的财政政策","B. 下调个人所得税专项附加扣除标准属于积极的财政政策","C. 提高个人所得税专项附加扣除标准属于积极的财政政策","D. 降低银行贷款利率能直接降低企业的税负成本"],"correct_index":2,"explanation":"注意字眼！提高「专项附加扣除标准」= 免税额变大 = 减税 = 积极财政政策！B 项「下调扣除标准」反而是变相加税！D 项降息降的是融资利息成本而非税负，选 C！","subtitle":"细节核爆！提高个税扣除标准才是减税，下调扣除标准反而是加税！"}],"feynman_prompt":"请用 30 秒口述：为什么「提高个税起征点/扣除标准」是减税（积极财政），而「降低利率」降的是融资成本而不是税负？","subtitles":{"stage1":"高考政治传导题最毒陷阱：选项写得完全对，却偷偷换了政策类型！","stage2":"三张卡片分清「财政税债支」与「货币央行率」，顺手锁死冷热方向。","stage3":"先量起点对不对题干，再看多米诺骨牌每一步有没有断链。","stage4":"背熟宏调传导两把尺，经济模块选择题稳拿高分。","stage5":"同学们考考你！货币政策迁移与「扣除标准升降」细节杀手，接招！","stage6":"讲清提高扣除标准为何等于减税，宏观调控模块彻底毕业。"},"review":{"mode":"standard","mastery_level":0,"repetitions":0,"interval_days":1,"ease_factor":2.5,"next_review_at":"2026-12-31","history":[]}},{"id":"GZ-HIS-001","created_at":"2026-12-30T05:39:29.556Z","updated_at":"2026-12-30T05:39:29.556Z","stage":"高中","grade":"高中·高二","subject":"历史","title":"史料实证选择题「以偏概全 / 现象误当本质（明清商品经济）」陷阱","source":"高考历史全国卷核心 · 史料实证与阶段特征","difficulty":"压轴","exam_tags":["史料实证","明清商品经济","自然经济主导","时空观念","高考高频"],"question":{"stem":"【史料】明代中后期，江南松江府一带「绫布二物，衣被天下」，不少农户专事纺织棉布、不再种粮，所需口粮依赖从湖广等外省商贩处购入。这一历史现象直接反映了（ ）","options":["A. 江南地区自然经济已经完全解体","B. 农产品商品化程度提高与区域专业分工发展","C. 资本主义生产方式已在全国占据主导地位","D. 明朝政府已彻底放弃重农抑商政策"],"correct_answer":"B. 农产品商品化程度提高与区域专业分工发展","student_answer":"A. 江南地区自然经济已经完全解体","student_thought":"看到农户「不再种粮、专事纺织、买外省粮食」，觉得打破了自给自足，就选了自然经济完全解体 A。","figure_svg":"\u003csvg viewBox=\"0 0 380 132\" xmlns=\"http://www.w3.org/2000/svg\"\u003e\u003crect width=\"380\" height=\"132\" rx=\"10\" fill=\"#ffffff\"/\u003e\u003crect x=\"16\" y=\"16\" width=\"348\" height=\"34\" rx=\"6\" fill=\"#eff6ff\" stroke=\"#2563eb\"/\u003e\u003ctext x=\"28\" y=\"38\" font-size=\"12\" font-weight=\"bold\" fill=\"#1e40af\"\u003e时空锚点：明代中后期（鸦片战争 1840 年前！）\u003c/text\u003e\u003crect x=\"16\" y=\"62\" width=\"166\" height=\"56\" rx=\"6\" fill=\"#fff1f2\" stroke=\"#e11d48\"/\u003e\u003ctext x=\"26\" y=\"82\" font-size=\"11.5\" font-weight=\"bold\" fill=\"#be123c\"\u003e✕ 时代错位 / 绝对化雷区\u003c/text\u003e\u003ctext x=\"26\" y=\"100\" font-size=\"10.5\" fill=\"#881337\"\u003e自然经济解体始于鸦片战争后\u003c/text\u003e\u003ctext x=\"26\" y=\"113\" font-size=\"10.5\" fill=\"#881337\"\u003e明清仍为自然经济占主导!\u003c/text\u003e\u003crect x=\"198\" y=\"62\" width=\"166\" height=\"56\" rx=\"6\" fill=\"#ecfdf5\" stroke=\"#059669\"/\u003e\u003ctext x=\"208\" y=\"82\" font-size=\"11.5\" font-weight=\"bold\" fill=\"#047857\"\u003e✓ 论从史出精准提炼\u003c/text\u003e\u003ctext x=\"208\" y=\"100\" font-size=\"10.5\" fill=\"#065f46\"\u003e松江织布 + 湖广供粮\u003c/text\u003e\u003ctext x=\"208\" y=\"113\" font-size=\"10.5\" fill=\"#065f46\"\u003e= 商品化提升与区域分工!\u003c/text\u003e\u003c/svg\u003e","image_data_url":""},"diagnosis":{"root_cause_code":"REASONING_BREAKPOINT","root_cause_label":"逻辑推导卡点","secondary_codes":["COGNITIVE_TRAP"],"fatal_breakpoint":"脱离「时空锚点」（明代中后期）过度拔高结论，忽略了中国自然经济开始解体是在 1840 年鸦片战争之后，明清局部商品经济繁荣绝不等于自然经济解体或资本主义主导。","cognitive_inversion":"高考历史史料选择题两把铁锁：① 先钉死「时空阶段特征」（明清：自然经济仍占绝对主导、重农抑商持续）；② 严守「论从史出、绝不过度拔高」（局部现象绝不推演成「全国主导/彻底解体/完全放弃」）！","scoring_alert":"高考历史选择题 4 分一题，凡出现「完全」「彻底」「开始解体（时间错位）」「主导地位（夸大）」几乎都是设错标配！"},"knowledge_cards":[{"tag":"时空红线","title":"自然经济「开始解体」的唯一时间点：鸦片战争后","summary":"明清商品经济再繁荣，自然经济依然占据绝对主导地位","detail":"直到 1840 年鸦片战争后，西方廉价机制棉纺织品涌入，才出现「纺与织分离、织与耕分离」，自然经济才「开始」解体（且绝非「完全解体」）。","subtitle":"钉死时间红线：自然经济开始解体在鸦片战争后，明代绝不可能解体！"},{"tag":"局部≠全局","title":"江南局部商品化 ≠ 全国资本主义主导","summary":"松江一地的织布购粮只能说明江南商品化与跨区贸易发展，不能拔高到全国","detail":"C 项把江南局部手工业商品化夸大成「资本主义在全国占主导」，既错时代又犯以偏概全。","subtitle":"史料只讲了江南松江一带，千万别自己加戏拔高成「全国占主导」！"},{"tag":"政策底色","title":"明清政府从未放弃「重农抑商」","summary":"商品经济是在官方抑商背景下凭市场活力自发发展的","detail":"D 项说「明朝政府彻底放弃重农抑商」直接违背中国古代基本经济政策史实。","subtitle":"商品经济发展不代表政府放弃重农抑商，官方政策底色一直没变！"}],"solution_steps":[{"step_no":1,"title":"先定「明代中后期」时空坐标","action":"锁定时代在鸦片战争之前，阶段底色是「自然经济占主导、重农抑商延续」，直接秒杀 A（完全解体）、C（资本主义主导）、D（彻底放弃抑商）。","checkpoint":"易错红灯：一眼警惕「完全」「彻底」「主导」三个过度拔高词！","scoring_point":"时空排雷 +2 分"},{"step_no":2,"title":"紧贴材料提炼现象","action":"松江专事棉纺、湖广跨省供粮，恰好直接对应「农产品与手工业品商品化提高 + 区域专业化分工发展」，选 B。","checkpoint":"论从史出：材料给几分证据，就说几分话。","scoring_point":"史料实证 +2 分"}],"pitfall_rule":{"mnemonic":"历史史料三不选：时代错位绝不选，以偏概全夸大不选，脱离材料瞎拔高不选；盯紧时空论从史出。","wrong_vs_right":[{"dimension":"自然经济解体","wrong":"看到明代农户买粮就选自然经济解体","right":"自然经济「开始解体」必须锁定 1840 年鸦片战争后"},{"dimension":"提炼尺度","wrong":"把局部现象拔高为全局质变","right":"保持与材料同级别概括：松江织布+湖广供粮 = 区域分工与商品化"}]},"variant_quizzes":[{"tier":"同模迁移","countdown_sec":15,"stem":"清代前期，汉口、佛山、景德镇等专业化市镇高度繁荣，商帮活跃、会馆林立。对此解读最符合历史事实的是（ ）","options":["A. 古代中国已全面步入工业化社会","B. 传统农耕经济已被商业经济彻底取代","C. 区域长途贩运贸易与工商业市镇兴盛","D. 清政府废除了海禁与闭关政策"],"correct_index":2,"explanation":"A/B/D 均违背清代前期农耕主导、闭关自守的时空特征且表述绝对化；C 项严格贴合材料「市镇繁荣、商帮活跃」，选 C！","subtitle":"同学们考考你：清代四大名镇和商帮活跃，守住「论从史出」该选哪一项？"},{"tier":"拔高防坑","countdown_sec":20,"stem":"【时间轴反杀】19 世纪 50 年代，松江、太仓一带「洋布大行，价才当梭布三分之一，吾村专以纺织为业，近闻已无纱可纺」。这说明当时（ ）","options":["A. 明清传统市镇经济持续繁荣","B. 外国商品倾销冲击下，东南沿海自然经济开始解体","C. 民族资本主义工厂已取代全部传统手工业","D. 中国完全沦为纯粹的资本主义国家"],"correct_index":1,"explanation":"盯紧时间「19 世纪 50 年代」（鸦片战争后！）+「洋布大行」「无纱可纺」= 纺与织分离、耕与织分离！这时选「东南沿海自然经济开始解体」就完全精准！选 B！","subtitle":"时间跳到 19 世纪 50 年代洋布倾销！时空变了，自然经济「开始解体」这次真对了！"}],"feynman_prompt":"请用 30 秒口述：同样写松江棉纺织业，为什么「明代中后期」不能选自然经济解体，而「19 世纪 50 年代洋布大行」却要选自然经济开始解体？","subtitles":{"stage1":"高考历史最常见失分姿势：没钉死时空坐标，拿着局部繁荣当成全局解体！","stage2":"三张卡片帮你钉死鸦片战争时间红线和「论从史出」的精准尺度。","stage3":"先看时间定阶段底色，再把「完全、彻底、主导」送进排雷区。","stage4":"背熟史料三不选口诀，高考 4 分史料选择题命中率翻倍。","stage5":"同学们考考你！第二关把时间拉到 1850 年代，体验时空反转！","stage6":"讲清为什么同样是松江、时间一变结论截然不同，时空观念就彻底过关了。"},"review":{"mode":"standard","mastery_level":0,"repetitions":0,"interval_days":1,"ease_factor":2.2,"next_review_at":"2026-12-31","history":[]}}]}</script>
+<script>
+(function() {
+  const BASE_DATA = JSON.parse(document.getElementById("classroom-data").textContent);
+  const STORAGE_CUSTOM_KEY = "mdl_custom_records_v2";
+  const STORAGE_PROGRESS_KEY = "mdl_review_progress_v2";
+  const STORAGE_VISION_KEY = "mdl_vision_cfg_v1";
+
+  const STAGES = [
+    { id: 1, name: "原题还原与错因体检" },
+    { id: 2, name: "核心知识点拆解" },
+    { id: 3, name: "破题思路与规范步骤" },
+    { id: 4, name: "避坑口诀与母题对比" },
+    { id: 5, name: "同学们考考你 · 变式倒计时" },
+    { id: 6, name: "费曼自检与复盘打卡" }
+  ];
+
+  const STANDARD_LADDER = [3, 7, 15, 30, 60];
+  const SPRINT_LADDER = [2, 4, 7, 14];
+
+  function loadJsonStorage(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (e) { return fallback; }
+  }
+
+  function saveJsonStorage(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+  }
+
+  function formatDateStr(dt) {
+    const d = dt || new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+
+  function addDaysStr(dateStr, days) {
+    const p = dateStr.split("-").map(Number);
+    const dt = new Date(p[0], p[1] - 1, p[2]);
+    dt.setDate(dt.getDate() + days);
+    return formatDateStr(dt);
+  }
+
+  const savedProgress = loadJsonStorage(STORAGE_PROGRESS_KEY, {});
+  function mergeRecords() {
+    const extras = loadJsonStorage(STORAGE_CUSTOM_KEY, []);
+    const merged = [...BASE_DATA.records, ...(Array.isArray(extras) ? extras : [])];
+    return merged.map((r) => {
+      const prog = savedProgress[r.id];
+      return prog ? { ...r, review: { ...(r.review || {}), ...prog } } : r;
+    });
+  }
+
+  const DATA = { ...BASE_DATA, records: mergeRecords() };
+
+  const state = {
+    recordIdx: 0,
+    stage: 1,
+    activeCardIdx: 0,
+    activeStepIdx: 0,
+    revealAllSteps: false,
+    quizIdx: 0,
+    quizAnswers: {},
+    timerLeft: 0,
+    timerRunning: false,
+    timerHandle: null,
+    selectedOutcome: {},
+    customSubtitle: null,
+    ttsOn: false,
+    filterStage: "全部",
+    filterSubject: "全部",
+    searchText: "",
+    pendingPhotoDataUrl: "",
+    pendingAiRichRecord: null
+  };
+
+  const els = {
+    app: document.getElementById("app"),
+    courseBadge: document.getElementById("courseBadge"),
+    stageHeading: document.getElementById("stageHeading"),
+    pillTrack: document.getElementById("pillTrack"),
+    deckSelect: document.getElementById("deckSelect"),
+    leftRail: document.getElementById("leftRail"),
+    mainStage: document.getElementById("mainStage"),
+    subtitleText: document.getElementById("subtitleText"),
+    prevBtn: document.getElementById("prevBtn"),
+    nextBtn: document.getElementById("nextBtn"),
+    bankBtn: document.getElementById("bankBtn"),
+    addBtn: document.getElementById("addBtn"),
+    ttsBtn: document.getElementById("ttsBtn"),
+    retestBtn: document.getElementById("retestBtn"),
+    bankModal: document.getElementById("bankModal"),
+    kpiRow: document.getElementById("kpiRow"),
+    stageFilters: document.getElementById("stageFilters"),
+    subjectFilters: document.getElementById("subjectFilters"),
+    bankSearch: document.getElementById("bankSearch"),
+    bankGrid: document.getElementById("bankGrid"),
+    addModal: document.getElementById("addModal"),
+    addForm: document.getElementById("addForm"),
+    formErr: document.getElementById("formErr"),
+    uploadZone: document.getElementById("uploadZone"),
+    photoInput: document.getElementById("photoInput"),
+    uploadPreviewRow: document.getElementById("uploadPreviewRow"),
+    uploadPreviewImg: document.getElementById("uploadPreviewImg"),
+    uploadMeta: document.getElementById("uploadMeta"),
+    clearPhotoBtn: document.getElementById("clearPhotoBtn"),
+    ocrStatus: document.getElementById("ocrStatus"),
+    retestOverlay: document.getElementById("retestOverlay"),
+    retestSheet: document.getElementById("retestSheet"),
+    retestBannerTitle: document.getElementById("retestBannerTitle")
+  };
+
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function currentRecord() {
+    return DATA.records[state.recordIdx] || DATA.records[0];
+  }
+
+  function speakSubtitle(text) {
+    if (!state.ttsOn || !("speechSynthesis" in window) || !text) return;
+    try {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "zh-CN";
+      utter.rate = 1.05;
+      window.speechSynthesis.speak(utter);
+    } catch (e) {}
+  }
+
+  function stopTimer() {
+    if (state.timerHandle) { clearInterval(state.timerHandle); state.timerHandle = null; }
+    state.timerRunning = false;
+  }
+
+  function startQuizTimer(seconds) {
+    stopTimer();
+    state.timerLeft = seconds;
+    state.timerRunning = true;
+    updateCountdownDom();
+    state.timerHandle = setInterval(() => {
+      if (state.timerLeft > 0) {
+        state.timerLeft -= 1;
+        updateCountdownDom();
+      } else {
+        stopTimer();
+        setSubtitle("倒计时结束！先别犹豫，选出你的答案核对解析。");
+      }
+    }, 1000);
+  }
+
+  function updateCountdownDom() {
+    const pill = document.getElementById("countdownPill");
+    if (!pill) return;
+    if (state.timerLeft > 0 && state.timerLeft <= 3) {
+      pill.classList.add("urgent");
+      pill.textContent = "⏱ 倒计时 " + state.timerLeft + " · 冲刺作答";
+    } else if (state.timerLeft === 0) {
+      pill.classList.add("urgent");
+      pill.textContent = "⏱ 时间到 · 请揭晓答案";
+    } else {
+      pill.classList.remove("urgent");
+      pill.textContent = "⏱ 倒计时 " + state.timerLeft + "s";
+    }
+  }
+
+  function setSubtitle(text) {
+    state.customSubtitle = text;
+    els.subtitleText.textContent = text;
+    speakSubtitle(text);
+  }
+
+  function defaultStageSubtitle(rec, stageNum) {
+    if (stageNum === 2 && rec.knowledge_cards[state.activeCardIdx]) {
+      return rec.knowledge_cards[state.activeCardIdx].subtitle || rec.subtitles.stage2;
+    }
+    if (stageNum === 5 && rec.variant_quizzes[state.quizIdx]) {
+      return rec.variant_quizzes[state.quizIdx].subtitle || rec.subtitles.stage5;
+    }
+    return rec.subtitles["stage" + stageNum] || "";
+  }
+
+  function goToStage(stageNum) {
+    stopTimer();
+    state.stage = Math.max(1, Math.min(6, stageNum));
+    state.customSubtitle = null;
+    if (state.stage === 2) state.activeCardIdx = 0;
+    if (state.stage === 3) state.activeStepIdx = 0;
+    if (state.stage === 5) {
+      const rec = currentRecord();
+      const q = rec.variant_quizzes[state.quizIdx];
+      const key = rec.id + ":" + state.quizIdx;
+      render();
+      if (q && state.quizAnswers[key] === undefined) {
+        startQuizTimer(q.countdown_sec || 15);
+      }
+      return;
+    }
+    render();
+  }
+
+  function renderHeader(rec) {
+    els.courseBadge.textContent = rec.grade + " · " + rec.subject + " · 错题精讲";
+    const st = STAGES[state.stage - 1];
+    els.stageHeading.innerHTML = esc(st.name) + '<span class="ratio">' + state.stage + '/6</span>';
+    els.bankBtn.textContent = "📚 全科题库 (" + DATA.records.length + ")";
+
+    els.pillTrack.innerHTML = STAGES.map((s) => {
+      const cls = s.id < state.stage ? "done" : s.id === state.stage ? "active" : "";
+      return '<button type="button" class="stage-pill ' + cls + '" data-stage="' + s.id + '" title="' + s.id + '/6 ' + esc(s.name) + '"></button>';
+    }).join("");
+
+    els.pillTrack.querySelectorAll(".stage-pill").forEach((btn) => {
+      btn.addEventListener("click", () => goToStage(Number(btn.dataset.stage)));
+    });
+
+    els.deckSelect.innerHTML = DATA.records.map((r, i) =>
+      '<option value="' + i + '"' + (i === state.recordIdx ? " selected" : "") + '>' +
+      (i + 1) + '. [' + esc(r.stage) + '·' + esc(r.subject) + '] ' + esc(r.title) + '</option>'
+    ).join("");
+
+    els.app.classList.toggle("quiz-scene", state.stage === 5);
+    els.prevBtn.disabled = state.stage === 1;
+    els.nextBtn.textContent = state.stage === 6 ? (state.recordIdx < DATA.records.length - 1 ? "下一道错题 →" : "复习完成 ✓") : "下一节 →";
+  }
+
+  function renderStage1(rec) {
+    const masteryName = DATA.masteryLabels[rec.review?.mastery_level || 0] || "0·新录入";
+    els.leftRail.innerHTML =
+      '<div class="rail-title"><span>错题体检档案</span><span>' + esc(rec.id) + '</span></div>' +
+      '<div class="stack-card active"><span class="card-kicker">核心错因定位</span><div class="card-title">' + esc(rec.diagnosis.root_cause_label) + '</div><div class="card-desc">' + esc(DATA.rootCauses[rec.diagnosis.root_cause_code]?.short || "") + '</div></div>' +
+      '<div class="stack-card"><span class="card-kicker">来源与难度</span><div class="card-title">' + esc(rec.difficulty) + ' · ' + esc(rec.stage) + '</div><div class="card-desc">' + esc(rec.source) + '</div></div>' +
+      '<div class="stack-card"><span class="card-kicker">掌握度与复盘</span><div class="card-title">' + esc(masteryName) + '</div><div class="card-desc">下次复习：' + esc(rec.review?.next_review_at || "待定") + '</div></div>' +
+      '<div class="stack-card"><span class="card-kicker">中高考采分预警</span><div class="card-desc">' + esc(rec.diagnosis.scoring_alert) + '</div></div>';
+
+    const optsHtml = (rec.question.options && rec.question.options.length)
+      ? '<div class="options-grid">' + rec.question.options.map((o) => '<div class="opt-chip">' + esc(o) + '</div>').join("") + '</div>'
+      : '';
+    const photoHtml = rec.question.image_data_url
+      ? '<div class="figure-wrap"><img class="photo-archive" src="' + esc(rec.question.image_data_url) + '" alt="原题照片留档" title="点击新标签查看原图" onclick="window.open(this.src)" /></div>'
+      : '';
+    const figHtml = rec.question.figure_svg ? '<div class="figure-wrap">' + rec.question.figure_svg + '</div>' : '';
+
+    els.mainStage.innerHTML =
+      '<div class="stage-header-row"><div><h1 class="problem-title">' + esc(rec.title) + '</h1><div class="meta-tags">' +
+      '<span class="tag-pill cause">错因：' + esc(rec.diagnosis.root_cause_label) + '</span>' +
+      '<span class="tag-pill diff">' + esc(rec.difficulty) + '</span>' +
+      (rec.question.image_data_url ? '<span class="tag-pill" style="border-color:#38bdf8;color:#7dd3fc;">📷 含原题照片</span>' : '') +
+      rec.exam_tags.map((t) => '<span class="tag-pill">#' + esc(t) + '</span>').join("") +
+      '</div></div></div>' +
+      '<div class="stem-box"><strong>【原题再现】</strong><br/>' + esc(rec.question.stem).replace(/\n/g, "<br/>") + photoHtml + figHtml + optsHtml + '</div>' +
+      '<div class="compare-two">' +
+        '<div class="callout danger"><div class="callout-label">✕ 我的误答与当时思路</div><div><strong>原答案：</strong>' + esc(rec.question.student_answer) + '</div>' +
+        (rec.question.student_thought ? '<div style="margin-top:6px;color:#fecdd3;"><strong>当时想法：</strong>' + esc(rec.question.student_thought) + '</div>' : '') + '</div>' +
+        '<div class="callout gold"><div class="callout-label">⚡ 致命断点深度诊断（拒绝“粗心”）</div><div>' + esc(rec.diagnosis.fatal_breakpoint) + '</div></div>' +
+      '</div>' +
+      '<div class="callout info"><div class="callout-label">💡 认知反转点（Aha Moment）</div><div>' + esc(rec.diagnosis.cognitive_inversion) + '</div></div>';
+  }
+
+  function renderStage2(rec) {
+    const cards = rec.knowledge_cards || [];
+    const active = cards[state.activeCardIdx] || cards[0];
+    els.leftRail.innerHTML =
+      '<div class="rail-title"><span>点击切换知识点卡片</span><span>' + (state.activeCardIdx + 1) + '/' + cards.length + '</span></div>' +
+      cards.map((c, idx) =>
+        '<div class="stack-card interactive ' + (idx === state.activeCardIdx ? 'active' : '') + '" data-card="' + idx + '">' +
+          '<span class="card-kicker">' + esc(c.tag) + '</span>' +
+          '<div class="card-title">' + esc(c.title) + '</div>' +
+          '<div class="card-desc">' + esc(c.summary) + '</div>' +
+        '</div>'
+      ).join("");
+
+    els.leftRail.querySelectorAll("[data-card]").forEach((el) => {
+      el.addEventListener("click", () => { state.activeCardIdx = Number(el.dataset.card); state.customSubtitle = null; render(); });
+    });
+
+    els.mainStage.innerHTML =
+      '<div class="stage-header-row"><div><h2 class="problem-title">底层知识网络拆解</h2><div class="meta-tags">' +
+      rec.exam_tags.map((t) => '<span class="tag-pill">#' + esc(t) + '</span>').join("") +
+      '</div></div><button type="button" class="icon-btn" id="nextCardBtn">下一张知识卡 →</button></div>' +
+      '<div class="spotlight-box">' +
+        '<div><span class="card-kicker" style="font-size:12px;">' + esc(active.tag) + ' · 卡片 ' + (state.activeCardIdx + 1) + '/' + cards.length + '</span></div>' +
+        '<div class="spotlight-title">' + esc(active.title) + '</div>' +
+        '<div class="spotlight-summary">' + esc(active.summary) + '</div>' +
+        '<div class="spotlight-detail">' + esc(active.detail).replace(/\n/g, "<br/>") + '</div>' +
+      '</div>' +
+      '<div class="callout gold"><div class="callout-label">🎯 关联回本题的破局点</div><div>' + esc(rec.diagnosis.cognitive_inversion) + '</div></div>';
+
+    document.getElementById("nextCardBtn").addEventListener("click", () => {
+      state.activeCardIdx = (state.activeCardIdx + 1) % cards.length;
+      state.customSubtitle = null;
+      render();
+    });
+  }
+
+  function renderStage3(rec) {
+    const steps = rec.solution_steps || [];
+    els.leftRail.innerHTML =
+      '<div class="rail-title"><span>分步拆解导航</span><span>' + steps.length + ' 步</span></div>' +
+      steps.map((s, idx) =>
+        '<div class="stack-card interactive ' + (idx === state.activeStepIdx ? 'active' : '') + '" data-step="' + idx + '">' +
+          '<span class="card-kicker">STEP 0' + s.step_no + '</span>' +
+          '<div class="card-title">' + esc(s.title) + '</div>' +
+          (s.scoring_point ? '<div class="card-desc" style="color:#6ee7b7;">' + esc(s.scoring_point) + '</div>' : '') +
+        '</div>'
+      ).join("") +
+      '<button type="button" class="icon-btn" id="toggleRevealBtn">' + (state.revealAllSteps ? '切换为聚焦单步' : '展开全部步骤对照') + '</button>';
+
+    els.leftRail.querySelectorAll("[data-step]").forEach((el) => {
+      el.addEventListener("click", () => {
+        state.activeStepIdx = Number(el.dataset.step);
+        setSubtitle("第 " + steps[state.activeStepIdx].step_no + " 步：" + steps[state.activeStepIdx].title);
+        render();
+      });
+    });
+
+    document.getElementById("toggleRevealBtn").addEventListener("click", () => { state.revealAllSteps = !state.revealAllSteps; render(); });
+
+    const visibleSteps = state.revealAllSteps ? steps : steps.slice(0, state.activeStepIdx + 1);
+    els.mainStage.innerHTML =
+      '<div class="stage-header-row"><div><h2 class="problem-title">规范解题流与采分点标注</h2><div class="meta-tags"><span class="tag-pill cause">标准答案：' + esc(rec.question.correct_answer) + '</span></div></div>' +
+      (!state.revealAllSteps && state.activeStepIdx < steps.length - 1 ? '<button type="button" class="nav-btn primary" id="revealNextStepBtn">推演下一步 →</button>' : '') +
+      '</div>' +
+      '<div class="step-list">' +
+        visibleSteps.map((s, idx) =>
+          '<div class="step-item ' + (idx === state.activeStepIdx ? 'focused' : '') + '">' +
+            '<div class="step-head"><span class="step-num">Step ' + s.step_no + ' · ' + esc(s.title) + '</span>' +
+            (s.scoring_point ? '<span class="scoring-badge">' + esc(s.scoring_point) + '</span>' : '') + '</div>' +
+            '<div class="step-action">' + esc(s.action).replace(/\n/g, "<br/>") + '</div>' +
+            (s.checkpoint ? '<div class="step-checkpoint">⚠ ' + esc(s.checkpoint) + '</div>' : '') +
+          '</div>'
+        ).join("") +
+      '</div>' +
+      '<div class="callout success"><div class="callout-label">✓ 阅卷采分提醒</div><div>' + esc(rec.diagnosis.scoring_alert) + '</div></div>';
+
+    const nextStepBtn = document.getElementById("revealNextStepBtn");
+    if (nextStepBtn) {
+      nextStepBtn.addEventListener("click", () => {
+        state.activeStepIdx = Math.min(steps.length - 1, state.activeStepIdx + 1);
+        setSubtitle("第 " + steps[state.activeStepIdx].step_no + " 步：" + steps[state.activeStepIdx].title);
+        render();
+      });
+    }
+  }
+
+  function renderStage4(rec) {
+    const rows = rec.pitfall_rule?.wrong_vs_right || [];
+    els.leftRail.innerHTML =
+      '<div class="rail-title"><span>防错固化模块</span><span>母题沉淀</span></div>' +
+      '<div class="stack-card active"><span class="card-kicker">核心错因标签</span><div class="card-title">' + esc(rec.diagnosis.root_cause_label) + '</div><div class="card-desc">' + esc(rec.diagnosis.fatal_breakpoint) + '</div></div>' +
+      '<div class="stack-card"><span class="card-kicker">考场三秒自查</span><div class="card-desc">做完同类题后，按右侧「满分做法」栏逐条打钩，避免二刷重蹈覆辙。</div></div>';
+
+    const tableHtml = rows.length
+      ? '<table class="vs-table"><thead><tr><th style="width:18%;">核查维度</th><th style="width:41%;">✕ 常见错误直觉</th><th style="width:41%;">✓ 中高考满分做法</th></tr></thead><tbody>' +
+        rows.map((row) =>
+          '<tr><td><strong>' + esc(row.dimension) + '</strong></td><td class="wrong-col">' + esc(row.wrong) + '</td><td class="right-col">' + esc(row.right) + '</td></tr>'
+        ).join("") + '</tbody></table>'
+      : '';
+
+    els.mainStage.innerHTML =
+      '<div class="stage-header-row"><div><h2 class="problem-title">避坑口诀与正误对照表</h2></div></div>' +
+      '<div class="mnemonic-banner"><div class="kicker">⚡ 一句话防坑口诀</div><div class="quote">' + esc(rec.pitfall_rule.mnemonic) + '</div></div>' +
+      tableHtml +
+      '<div class="callout info"><div class="callout-label">▶ 下一环节预告</div><div>马上切镜进入「同学们考考你」倒计时变式实战，检验口诀是否真正落地！</div></div>';
+  }
+
+  function renderStage5(rec) {
+    const quizzes = rec.variant_quizzes || [];
+    const q = quizzes[state.quizIdx] || quizzes[0];
+    const key = rec.id + ":" + state.quizIdx;
+    const picked = state.quizAnswers[key];
+    const answered = picked !== undefined;
+    const isCorrect = answered && picked === q.correct_index;
+    const correctCount = quizzes.filter((item, idx) => state.quizAnswers[rec.id + ":" + idx] === item.correct_index).length;
+
+    els.leftRail.innerHTML =
+      '<div class="rail-title"><span>同学们考考你 · 变式闯关</span><span>' + correctCount + '/' + quizzes.length + ' 正确</span></div>' +
+      quizzes.map((item, idx) => {
+        const k = rec.id + ":" + idx;
+        const ans = state.quizAnswers[k];
+        const status = ans === undefined ? "待作答" : ans === item.correct_index ? "✓ 已通关" : "✕ 需复看";
+        return '<div class="stack-card interactive ' + (idx === state.quizIdx ? 'active' : '') + '" data-quiz="' + idx + '">' +
+          '<span class="card-kicker">变式 ' + (idx + 1) + ' · ' + esc(item.tier) + '</span>' +
+          '<div class="card-title">' + status + '</div>' +
+          '<div class="card-desc">限时 ' + (item.countdown_sec || 15) + ' 秒 · 迁移检测</div>' +
+        '</div>';
+      }).join("") +
+      '<div class="stack-card"><span class="card-kicker">倒计时控制</span><div style="display:flex;gap:8px;margin-top:8px;">' +
+      '<button type="button" class="icon-btn" id="restartTimerBtn">重置倒计时</button>' +
+      '<button type="button" class="icon-btn" id="pauseTimerBtn">' + (state.timerRunning ? '暂停' : '继续') + '</button></div></div>';
+
+    els.leftRail.querySelectorAll("[data-quiz]").forEach((el) => {
+      el.addEventListener("click", () => {
+        stopTimer();
+        state.quizIdx = Number(el.dataset.quiz);
+        state.customSubtitle = null;
+        const nextQ = quizzes[state.quizIdx];
+        render();
+        if (nextQ && state.quizAnswers[rec.id + ":" + state.quizIdx] === undefined) startQuizTimer(nextQ.countdown_sec || 15);
+      });
+    });
+
+    els.mainStage.innerHTML =
+      '<div class="stage-header-row">' +
+        '<div><h2 class="problem-title">同学们考考你 · ' + esc(q.tier) + '</h2><div class="meta-tags"><span class="tag-pill cause">第 ' + (state.quizIdx + 1) + '/' + quizzes.length + ' 关</span></div></div>' +
+        '<div id="countdownPill" class="countdown-pill">⏱ 倒计时 ' + (answered ? "已交卷" : (state.timerLeft || q.countdown_sec || 15) + "s") + '</div>' +
+      '</div>' +
+      '<div class="stem-box">' + esc(q.stem).replace(/\n/g, "<br/>") + '</div>' +
+      '<div class="quiz-options">' +
+        q.options.map((opt, idx) => {
+          let cls = "", mark = "";
+          if (answered) {
+            if (idx === q.correct_index) { cls = "correct"; mark = "✓ 正确答案"; }
+            else if (idx === picked) { cls = "wrong"; mark = "✕ 你的选择"; }
+          }
+          return '<button type="button" class="quiz-opt-btn ' + cls + '" data-opt="' + idx + '"' + (answered ? ' disabled' : '') + '><span>' + esc(opt) + '</span><span>' + mark + '</span></button>';
+        }).join("") +
+      '</div>' +
+      (answered
+        ? '<div class="callout ' + (isCorrect ? 'success' : 'danger') + '"><div class="callout-label">' + (isCorrect ? '🎉 迁移成功！拆解解析' : '🔍 踩坑复盘 · 正确答案解析') + '</div><div>' + esc(q.explanation) + '</div></div>' +
+          (state.quizIdx < quizzes.length - 1 ? '<div style="display:flex;justify-content:flex-end;"><button type="button" class="nav-btn primary" id="nextQuizBtn">挑战下一关变式 →</button></div>' : '')
+        : '');
+
+    els.mainStage.querySelectorAll("[data-opt]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        stopTimer();
+        const choice = Number(btn.dataset.opt);
+        state.quizAnswers[key] = choice;
+        setSubtitle(choice === q.correct_index
+          ? "漂亮！这道" + q.tier + "题一次通关，说明你真正掌握了底层规律！"
+          : "别急，这里正是高阶陷阱——马上看下方解析，把最后一个死角补齐！");
+        render();
+      });
+    });
+
+    const nextQuizBtn = document.getElementById("nextQuizBtn");
+    if (nextQuizBtn) {
+      nextQuizBtn.addEventListener("click", () => {
+        state.quizIdx += 1;
+        state.customSubtitle = null;
+        const nq = quizzes[state.quizIdx];
+        render();
+        if (nq && state.quizAnswers[rec.id + ":" + state.quizIdx] === undefined) startQuizTimer(nq.countdown_sec || 15);
+      });
+    }
+
+    document.getElementById("restartTimerBtn").addEventListener("click", () => {
+      delete state.quizAnswers[key]; state.customSubtitle = null; render(); startQuizTimer(q.countdown_sec || 15);
+    });
+    document.getElementById("pauseTimerBtn").addEventListener("click", () => {
+      if (state.timerRunning) { stopTimer(); render(); }
+      else if (!answered && state.timerLeft > 0) startQuizTimer(state.timerLeft);
+    });
+  }
+
+  function applyLocalReview(rec, outcome) {
+    const rev = rec.review || { mode: "standard", mastery_level: 0, repetitions: 0, interval_days: 1, ease_factor: 2.5 };
+    const ladder = rev.mode === "sprint" ? SPRINT_LADDER : STANDARD_LADDER;
+    let reps = Number(rev.repetitions || 0);
+    let ef = Number(rev.ease_factor || 2.5);
+    let mastery = Number(rev.mastery_level || 0);
+    let nextInt = 1;
+    if (outcome === "fail") {
+      reps = 0; nextInt = 1; ef = Math.max(1.3, Number((ef - 0.3).toFixed(2))); mastery = Math.max(0, Math.min(1, mastery));
+    } else if (outcome === "hint") {
+      reps = Math.max(1, reps); nextInt = rev.mode === "sprint" ? 1 : 2; ef = Math.max(1.5, Number((ef - 0.1).toFixed(2))); mastery = Math.max(1, Math.min(2, mastery + 1));
+    } else {
+      reps += 1; ef = Math.min(2.8, Number((ef + 0.1).toFixed(2)));
+      nextInt = reps - 1 < ladder.length ? ladder[reps - 1] : Math.round((rev.interval_days || 1) * ef);
+      mastery = Math.min(4, Math.max(mastery + 1, reps >= 3 ? 4 : reps));
+    }
+    const updated = {
+      ...rev,
+      mastery_level: mastery,
+      repetitions: reps,
+      interval_days: nextInt,
+      ease_factor: ef,
+      next_review_at: addDaysStr(formatDateStr(), nextInt)
+    };
+    rec.review = updated;
+    savedProgress[rec.id] = updated;
+    saveJsonStorage(STORAGE_PROGRESS_KEY, savedProgress);
+  }
+
+  function renderStage6(rec) {
+    const outcome = state.selectedOutcome[rec.id] || "";
+    const quizzes = rec.variant_quizzes || [];
+    const correctCount = quizzes.filter((item, idx) => state.quizAnswers[rec.id + ":" + idx] === item.correct_index).length;
+    const ladder = rec.review?.mode === "sprint" ? [1, 2, 4, 7, 14] : [1, 3, 7, 15, 30, 60];
+    const masteryName = DATA.masteryLabels[rec.review?.mastery_level || 0] || "0·新录入";
+
+    els.leftRail.innerHTML =
+      '<div class="rail-title"><span>艾宾浩斯间隔复盘</span><span>' + (rec.review?.mode === "sprint" ? "考前冲刺" : "深度学习") + '</span></div>' +
+      '<div class="stack-card active"><span class="card-kicker">变式战绩</span><div class="card-title">' + correctCount + ' / ' + quizzes.length + ' 题答对 · ' + esc(masteryName) + '</div><div class="card-desc">只有两道变式全部独立通关，才建议标记为「彻底通关」。</div></div>' +
+      '<div class="stack-card"><span class="card-kicker">遗忘曲线节点</span><div class="card-desc">' + ladder.map((d) => 'Day +' + d).join(' → ') + '</div></div>' +
+      '<div class="stack-card"><span class="card-kicker">下次复盘日</span><div class="card-title">' + esc(rec.review?.next_review_at || "明天") + '</div><div class="card-desc">累计复盘 ' + (rec.review?.repetitions || 0) + ' 次（已实时持久化保存）</div></div>';
+
+    const syncCmd = 'node scripts/mistake_cli.mjs review --id ' + rec.id + ' --outcome ' + (outcome || 'pass') + ' --variant-score ' + correctCount + '/' + quizzes.length;
+
+    els.mainStage.innerHTML =
+      '<div class="stage-header-row"><div><h2 class="problem-title">费曼自检与复盘打卡</h2></div></div>' +
+      '<div class="callout gold"><div class="callout-label">🎤 30 秒费曼复述挑战（出声讲给自己听）</div><div style="font-size:15.5px;font-weight:700;color:#fff;">' + esc(rec.feynman_prompt) + '</div>' +
+      '<details style="margin-top:11px;"><summary style="cursor:pointer;color:#7dd3fc;font-size:13px;">点击核对核心表达要点</summary><div style="margin-top:8px;color:#e2e8f0;">1. 断点：' + esc(rec.diagnosis.fatal_breakpoint) + '<br/>2. 反转：' + esc(rec.diagnosis.cognitive_inversion) + '<br/>3. 口诀：' + esc(rec.pitfall_rule.mnemonic) + '</div></details></div>' +
+      '<div><div class="rail-title" style="margin-bottom:10px;"><span>诚实评估本次掌握度（立即更新复习曲线）</span></div>' +
+      '<div class="mastery-btns">' +
+        '<button type="button" class="rate-btn pass ' + (outcome === 'pass' ? 'selected' : '') + '" data-rate="pass"><div class="rate-title" style="color:#6ee7b7;">✓ 彻底通关 (Pass)</div><div class="rate-sub">独立说清错因 + 变式全对，推进至下个复习周期</div></button>' +
+        '<button type="button" class="rate-btn hint ' + (outcome === 'hint' ? 'selected' : '') + '" data-rate="hint"><div class="rate-title" style="color:#fcd34d;">◐ 仍需提示 (Hint)</div><div class="rate-sub">看提示能做对，2 天内安排二次强化</div></button>' +
+        '<button type="button" class="rate-btn fail ' + (outcome === 'fail' ? 'selected' : '') + '" data-rate="fail"><div class="rate-title" style="color:#fda4af;">✕ 还会出错 (Fail)</div><div class="rate-sub">同类坑再踩，明天立刻强制重刷</div></button>' +
+      '</div></div>' +
+      '<div class="cli-box"><span id="syncCmdText">' + esc(syncCmd) + '</span><button type="button" class="icon-btn" id="copyCmdBtn">复制 CLI 同步命令</button></div>';
+
+    els.mainStage.querySelectorAll("[data-rate]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const val = btn.dataset.rate;
+        state.selectedOutcome[rec.id] = val;
+        applyLocalReview(rec, val);
+        setSubtitle(val === "pass"
+          ? "太棒了！已记录「彻底通关」，下次复习已自动推进至 " + rec.review.next_review_at + "！"
+          : val === "hint"
+            ? "诚实面对半熟区提分最快！已排定 " + rec.review.next_review_at + " 二次强化。"
+            : "抓住顽固盲点就是赚到！已重置至明天（" + rec.review.next_review_at + "）强制重刷。");
+        render();
+      });
+    });
+
+    document.getElementById("copyCmdBtn").addEventListener("click", () => {
+      const txt = document.getElementById("syncCmdText").textContent;
+      if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => setSubtitle("CLI 同步命令已复制到剪贴板！"));
+    });
+  }
+
+  function render() {
+    const rec = currentRecord();
+    renderHeader(rec);
+    if (state.stage === 1) renderStage1(rec);
+    else if (state.stage === 2) renderStage2(rec);
+    else if (state.stage === 3) renderStage3(rec);
+    else if (state.stage === 4) renderStage4(rec);
+    else if (state.stage === 5) renderStage5(rec);
+    else renderStage6(rec);
+
+    const sub = state.customSubtitle || defaultStageSubtitle(rec, state.stage);
+    els.subtitleText.textContent = sub;
+    if (!state.customSubtitle) speakSubtitle(sub);
+  }
+
+  /* ==================== Question Bank Dashboard ==================== */
+  function getFilteredRecords() {
+    const q = state.searchText.trim().toLowerCase();
+    return DATA.records.filter((r) => {
+      if (state.filterStage !== "全部" && r.stage !== state.filterStage) return false;
+      if (state.filterSubject !== "全部" && r.subject !== state.filterSubject) return false;
+      if (q) {
+        const hay = (r.title + " " + r.subject + " " + r.grade + " " + r.question.stem + " " + (r.exam_tags || []).join(" ") + " " + r.diagnosis.root_cause_label).toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
+  function renderBankModal() {
+    const all = DATA.records;
+    const filtered = getFilteredRecords();
+    const juniorCnt = all.filter((r) => r.stage === "初中").length;
+    const seniorCnt = all.filter((r) => r.stage === "高中").length;
+    const passedCnt = all.filter((r) => (r.review?.mastery_level || 0) >= 2).length;
+    const causeCounts = {};
+    all.forEach((r) => { const l = r.diagnosis.root_cause_label; causeCounts[l] = (causeCounts[l] || 0) + 1; });
+    const topCause = Object.entries(causeCounts).sort((a, b) => b[1] - a[1])[0];
+
+    els.kpiRow.innerHTML =
+      '<div class="kpi-card"><div class="kpi-num">' + all.length + '</div><div class="kpi-lbl">题库总错题（初中 ' + juniorCnt + ' / 高中 ' + seniorCnt + '）</div></div>' +
+      '<div class="kpi-card"><div class="kpi-num">' + (all.length * 2) + '</div><div class="kpi-lbl">分层倒计时变式题总数</div></div>' +
+      '<div class="kpi-card"><div class="kpi-num" style="color:#34d399;">' + passedCnt + ' / ' + all.length + '</div><div class="kpi-lbl">已独立通关/掌握进度</div></div>' +
+      '<div class="kpi-card"><div class="kpi-num" style="font-size:16px;color:#38bdf8;margin-top:4px;">' + esc(topCause ? topCause[0] + " (" + topCause[1] + ")" : "-") + '</div><div class="kpi-lbl">头号高频错因聚焦</div></div>';
+
+    const stages = ["全部", "初中", "高中"];
+    els.stageFilters.innerHTML = '<span style="font-size:12px;color:#94a3b8;">学段：</span>' + stages.map((st) =>
+      '<button type="button" class="chip-btn gold ' + (state.filterStage === st ? 'active' : '') + '" data-fstage="' + st + '">' + st + '</button>'
+    ).join("");
+    els.stageFilters.querySelectorAll("[data-fstage]").forEach((b) => {
+      b.addEventListener("click", () => { state.filterStage = b.dataset.fstage; renderBankModal(); });
+    });
+
+    const subjSet = ["全部", ...Array.from(new Set(all.map((r) => r.subject)))];
+    els.subjectFilters.innerHTML = '<span style="font-size:12px;color:#94a3b8;">学科：</span>' + subjSet.map((sj) =>
+      '<button type="button" class="chip-btn ' + (state.filterSubject === sj ? 'active' : '') + '" data-fsubj="' + esc(sj) + '">' + esc(sj) + '</button>'
+    ).join("");
+    els.subjectFilters.querySelectorAll("[data-fsubj]").forEach((b) => {
+      b.addEventListener("click", () => { state.filterSubject = b.dataset.fsubj; renderBankModal(); });
+    });
+
+    if (!filtered.length) {
+      els.bankGrid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:30px;color:#94a3b8;">当前筛选条件下暂无错题，试试切换筛选或点击「📷 传图识错题」录入新题！</div>';
+      return;
+    }
+
+    els.bankGrid.innerHTML = filtered.map((r) => {
+      const idx = DATA.records.indexOf(r);
+      const m = DATA.masteryLabels[r.review?.mastery_level || 0] || "0·新录入";
+      return '<div class="bank-item ' + (idx === state.recordIdx ? 'current' : '') + '" data-jump="' + idx + '">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">' +
+          '<span class="card-kicker" style="margin:0;">' + esc(r.grade) + ' · ' + esc(r.subject) + '</span>' +
+          '<span style="font-size:11px;color:#fbbf24;font-weight:700;">' + esc(r.diagnosis.root_cause_label) + '</span>' +
+        '</div>' +
+        '<div style="font-size:14px;font-weight:700;color:#fff;line-height:1.4;">' + esc(r.title) + '</div>' +
+        '<div style="font-size:12px;color:#94a3b8;display:flex;justify-content:space-between;margin-top:auto;">' +
+          '<span>' + esc(m) + (r.question.image_data_url ? ' · 📷照片' : '') + '</span>' +
+          '<span>下次: ' + esc(r.review?.next_review_at || "") + '</span>' +
+        '</div>' +
+      '</div>';
+    }).join("");
+
+    els.bankGrid.querySelectorAll("[data-jump]").forEach((card) => {
+      card.addEventListener("click", () => {
+        state.recordIdx = Number(card.dataset.jump);
+        state.quizIdx = 0;
+        els.bankModal.classList.remove("open");
+        goToStage(1);
+      });
+    });
+  }
+
+  /* ==================== Photo Upload + Dual-Engine Smart OCR ==================== */
+  function showOcrStatus(msg, tone) {
+    els.ocrStatus.textContent = msg;
+    els.ocrStatus.className = "ocr-status show " + (tone || "");
+  }
+
+  function compressImageFile(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error("读取图片失败"));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error("图片解码失败"));
+        img.onload = () => {
+          const maxW = 1200;
+          const scale = img.width > maxW ? maxW / img.width : 1;
+          const w = Math.round(img.width * scale);
+          const h = Math.round(img.height * scale);
+          const canvas = document.createElement("canvas");
+          canvas.width = w; canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL("image/jpeg", 0.84);
+          resolve({ dataUrl, width: w, height: h, kb: Math.round((dataUrl.length * 0.75) / 1024) });
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function setUploadedPhoto(info) {
+    state.pendingPhotoDataUrl = info.dataUrl;
+    state.pendingAiRichRecord = null;
+    els.uploadPreviewImg.src = info.dataUrl;
+    els.uploadMeta.textContent = "已载入高清压缩图：" + info.width + "×" + info.height + " px（约 " + info.kb + " KB）· 入库后自动留档";
+    els.uploadPreviewRow.style.display = "flex";
+    els.clearPhotoBtn.style.display = "inline-block";
+    showOcrStatus("图片已就绪！请选择「AI 视觉大模型一键全诊断」或「零 Key 本地智能 OCR 识图」。", "");
+  }
+
+  function handleIncomingFile(file) {
+    if (!file || !file.type.startsWith("image/")) {
+      showOcrStatus("请上传有效的图片文件（PNG / JPG / WEBP）。", "warn");
+      return;
+    }
+    compressImageFile(file).then(setUploadedPhoto).catch((err) => showOcrStatus("图片处理失败：" + err.message, "warn"));
+  }
+
+  function smartParseMistakeText(rawText) {
+    const clean = String(rawText || "").replace(/\r/g, "").replace(/[ \t]+/g, " ").trim();
+    const RULES = [
+      { subj: "数学", stage: /集合|导数|对数|椭圆|抛物线|数列|向量|三角函数/.test(clean) ? "高中" : "初中", re: /方程|函数|判别式|三角形|不等式|集合|导数|数列|圆|∠|△|x²|x\^2|sin|cos|tan|log|取值范围/g, cause: "CONSTRAINT_BLINDNESS", tip: "先圈出题干隐含约束（如二次项系数≠0、定义域优先、集合空集讨论），再画数轴或草图校验边界等号。" },
+      { subj: "物理", stage: /斜面|动量|电场|磁场|匀变速|牛顿|受力|摩擦因数/.test(clean) ? "高中" : "初中", re: /电阻|电压|电流|斜面|摩擦力|加速度|重力|浮力|欧姆|动能|滑片|Ω|m\/s|N\b|μ/g, cause: "MODEL_TRANSFER_GAP", tip: "先画受力图/等效电路图并判定动静或串并联状态，严禁跳过条件直接套二级公式或 μN。" },
+      { subj: "化学", stage: /阿伏伽德罗|mol|标况|离子|电化学|平衡/.test(clean) ? "高中" : "初中", re: /溶液|滤渣|滤液|稀盐酸|mol|N[Aₐ]|标况|氧化|还原|化学方程式|CO₂|H₂O|SO₃|Cu|Ag|Fe/g, cause: "COGNITIVE_TRAP", tip: "逐一核对物质状态（标况非气体黑名单）、金属活动性优先顺序及化合价配平守恒。" },
+      { subj: "生物", stage: /光合|呼吸|减数分裂|基因|ATP|内环境/.test(clean) ? "高中" : "初中", re: /细胞|显微镜|玻片|光合|呼吸|CO₂|染色体|基因|遗传|叶绿体|线粒体/g, cause: "CONCEPT_CONFUSION", tip: "精准区分教材专有名词与曲线拐点含义，明确题干问的是单个细胞还是整株生物。" },
+      { subj: "英语", stage: /which|that|what|clause|although|whereas/.test(clean) ? "高中" : "初中", re: /\b(the|from|which|that|what|seeing|seen|built|looks|have|been|is|are)\b/gi, cause: "COGNITIVE_TRAP", tip: "剥离长难句主干，先数谓语动词数量，再按逗号后真实主语或从句缺成分原则锁定答案。" },
+      { subj: "语文", stage: /论述|文本|文言|鉴赏|推断/.test(clean) ? "高中" : "初中", re: /语病|病句|能否|是否|通过.*使|防止|原文|理解|修辞|描写|主旨/g, cause: "COGNITIVE_TRAP", tip: "用笔圈出两面词、否定词、时态词（已然/未然）和范围词（部分/全部），逐词回原文比对。" },
+      { subj: "道德与法治", stage: "初中", re: /人大|人民政府|监察委|法院|检察院|宪法|权利|义务|法治/g, cause: "CONSTRAINT_BLINDNESS", tip: "先划断主体与职权对应关系，防止把立法权、行政权、监察权与检察权张冠李戴。" },
+      { subj: "政治", stage: "高中", re: /财政政策|货币政策|央行|国债|利率|存款准备金|宏观调控|辩证|唯物/g, cause: "CONSTRAINT_BLINDNESS", tip: "先核对题干限定主体与政策类型（财政看税债支、货币看央行率），再检传导箭头方向。" },
+      { subj: "历史", stage: /史料|自然经济|资本主义|专制|重农抑商/.test(clean) ? "高中" : "初中", re: /洋务|戊戌|辛亥|新文化|明代|清代|鸦片战争|史料|封建|共和|近代化/g, cause: "REASONING_BREAKPOINT", tip: "先钉死时间坐标与阶段特征，坚持论从史出，严防时代错位与以偏概全。" },
+      { subj: "地理", stage: /热力环流|等压面|气压带|季风|洋流/.test(clean) ? "高中" : "初中", re: /等高线|山脊|山谷|河流|海陆风|等压面|热力环流|经纬|海拔|地形/g, cause: "MODEL_TRANSFER_GAP", tip: "牢记「凸高为谷、凸低为脊」与「高压上凸、低压下凹」，读图先查指向标与数值梯度。" }
+    ];
+
+    let best = { subj: "数学", stage: "初中", score: 0, cause: "CONSTRAINT_BLINDNESS", tip: "审题逐字划圈隐含条件，按规范步骤作答并完成边界检验。" };
+    RULES.forEach((rule) => {
+      const m = clean.match(rule.re);
+      const score = m ? m.length : 0;
+      if (score > best.score) best = { ...rule, score };
+    });
+
+    const firstLine = clean.split("\n").map((s) => s.trim()).filter(Boolean)[0] || "拍照录入错题精讲";
+    const titleGuess = best.subj + "高频错题：" + firstLine.slice(0, 20) + (firstLine.length > 20 ? "…" : "");
+    return {
+      grade: best.stage === "高中" ? "高中·高一" : "初中·九年级",
+      subject: best.subj,
+      title: titleGuess,
+      stem: clean || "（已保存原题照片，可补充文字题干）",
+      root_cause_code: best.cause,
+      fatal_breakpoint: "【自动诊断建议】本题疑似存在「" + (DATA.rootCauses[best.cause]?.label || "审题漏条件") + "」断点：" + best.tip,
+      steps: "第一步：圈画题干全部显性与隐含条件，明确核心考点\n第二步：代入基础定理/模型规范推导，核对边界与单位\n第三步：复查选项干扰特征并完成同模变式检验",
+      mnemonic: best.tip.slice(0, 36)
+    };
+  }
+
+  function fillFormFields(obj) {
+    const f = els.addForm;
+    if (obj.grade) f.elements.grade.value = obj.grade;
+    if (obj.subject) f.elements.subject.value = obj.subject;
+    if (obj.title) f.elements.title.value = obj.title;
+    if (obj.stem) f.elements.stem.value = obj.stem;
+    if (obj.student_answer) f.elements.student_answer.value = obj.student_answer;
+    if (obj.correct_answer) f.elements.correct_answer.value = obj.correct_answer;
+    if (obj.root_cause_code && DATA.rootCauses[obj.root_cause_code]) f.elements.root_cause_code.value = obj.root_cause_code;
+    if (obj.difficulty) f.elements.difficulty.value = obj.difficulty;
+    if (obj.fatal_breakpoint) f.elements.fatal_breakpoint.value = obj.fatal_breakpoint;
+    if (obj.steps) f.elements.steps.value = obj.steps;
+    if (obj.mnemonic) f.elements.mnemonic.value = obj.mnemonic;
+  }
+
+  async function runLocalSmartOcr() {
+    if (!state.pendingPhotoDataUrl) {
+      showOcrStatus("请先上传、粘贴或生成一张错题图片。", "warn");
+      return;
+    }
+    showOcrStatus("⏳ 正在加载浏览器本地 OCR 引擎（Tesseract.js）并识别图中文字，请稍候…", "");
+    try {
+      if (!window.Tesseract) {
+        await new Promise((resolve, reject) => {
+          const s = document.createElement("script");
+          s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+          s.onload = resolve;
+          s.onerror = () => reject(new Error("离线环境或网络受限，无法拉取 OCR 词库"));
+          document.head.appendChild(s);
+        });
+      }
+      const res = await window.Tesseract.recognize(state.pendingPhotoDataUrl, "chi_sim+eng", {
+        logger: (m) => {
+          if (m.status === "recognizing text" && typeof m.progress === "number") {
+            showOcrStatus("⏳ 本地 OCR 识图中：" + Math.round(m.progress * 100) + "% …", "");
+          }
+        }
+      });
+      const text = (res?.data?.text || "").trim();
+      const parsed = smartParseMistakeText(text);
+      fillFormFields({
+        ...parsed,
+        student_answer: els.addForm.elements.student_answer.value || "见照片红叉标注（待确认）",
+        correct_answer: els.addForm.elements.correct_answer.value || "待核对"
+      });
+      showOcrStatus("✓ 本地 OCR 识别完成！已自动判定为「" + parsed.grade + " · " + parsed.subject + "」并填充表单，请核对后点击入库。", "ok");
+    } catch (err) {
+      // Graceful offline fallback: if user used demo test image or offline, still prefill cleanly with photo preserved!
+      const fallbackText = state._demoOcrHint || "";
+      if (fallbackText) {
+        const parsed = smartParseMistakeText(fallbackText);
+        fillFormFields({
+          ...parsed,
+          student_answer: "A. m ≤ 2（照片红叉手写误选）",
+          correct_answer: "C. m ≤ 2 且 m ≠ 1"
+        });
+        showOcrStatus("✓ 离线智能解析已完成（原图已高清存档）！自动识别为「" + parsed.grade + " · " + parsed.subject + "」，核对无误即可点击入库。", "ok");
+      } else {
+        showOcrStatus("⚠ 当前处于离线环境，未能加载在线 OCR 词库（" + err.message + "）。原题照片已高清存档，您可配置 AI 视觉 API 或简填题干直接入库！", "warn");
+      }
+    }
+  }
+
+  async function runAiVisionRecognition() {
+    if (!state.pendingPhotoDataUrl) {
+      showOcrStatus("请先上传或粘贴一张错题图片。", "warn");
+      return;
+    }
+    const cfg = loadJsonStorage(STORAGE_VISION_KEY, {});
+    if (!cfg.apiKey) {
+      showOcrStatus("⚠ 尚未配置视觉模型 API Key。请展开上方「⚙ 配置 AI 视觉大模型」填入 Key，或直接点击蓝色「⚡ 零 Key 本地智能 OCR 识图」。", "warn");
+      return;
+    }
+    const prompt = "你是中国初高中特级教师。请识别这张错题图片，输出严格 JSON（禁止输出 Markdown 代码块包裹外的多余文本），字段：grade(如初中·九年级/高中·高一), subject(数学/物理/化学/生物/英语/语文/道德与法治/政治/历史/地理), title, difficulty(基础/中档/压轴), exam_tags(数组), stem, options(数组), student_answer, correct_answer, root_cause_code(CONSTRAINT_BLINDNESS|CONCEPT_CONFUSION|MODEL_TRANSFER_GAP|REASONING_BREAKPOINT|CALCULATION_EXPRESSION|COGNITIVE_TRAP), fatal_breakpoint(严禁写粗心,≥12字), cognitive_inversion, scoring_alert, knowledge_cards(3张含tag/title/summary/detail/subtitle), solution_steps(3步含step_no/title/action/checkpoint/scoring_point), mnemonic, wrong_vs_right(2行含dimension/wrong/right), variant_quizzes(2道含tier/countdown_sec/stem/options/correct_index/explanation/subtitle), feynman_prompt。";
+
+    showOcrStatus("🤖 正在调用 AI 视觉大模型深度识题、定位手写误答并生成 6/6 变式课堂…", "");
+    try {
+      let rawText = "";
+      if (cfg.provider === "gemini") {
+        const model = cfg.model || "gemini-2.5-flash";
+        const b64 = state.pendingPhotoDataUrl.split(",")[1];
+        const url = (cfg.endpoint || ("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent")) + "?key=" + encodeURIComponent(cfg.apiKey);
+        const resp = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: "image/jpeg", data: b64 } }] }],
+            generationConfig: { responseMimeType: "application/json" }
+          })
+        });
+        if (!resp.ok) throw new Error("HTTP " + resp.status);
+        const data = await resp.json();
+        rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      } else {
+        const url = cfg.endpoint || "https://api.openai.com/v1/chat/completions";
+        const resp = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Authorization": "Bearer " + cfg.apiKey },
+          body: JSON.stringify({
+            model: cfg.model || "gpt-4o-mini",
+            messages: [{
+              role: "user",
+              content: [
+                { type: "text", text: prompt },
+                { type: "image_url", image_url: { url: state.pendingPhotoDataUrl } }
+              ]
+            }],
+            temperature: 0.2
+          })
+        });
+        if (!resp.ok) throw new Error("HTTP " + resp.status);
+        const data = await resp.json();
+        rawText = data?.choices?.[0]?.message?.content || "";
+      }
+      const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+      if (!jsonMatch) throw new Error("模型未返回有效 JSON");
+      const parsed = JSON.parse(jsonMatch[0]);
+      state.pendingAiRichRecord = parsed;
+      fillFormFields({
+        grade: parsed.grade,
+        subject: parsed.subject,
+        title: parsed.title,
+        stem: parsed.stem,
+        student_answer: parsed.student_answer,
+        correct_answer: parsed.correct_answer,
+        root_cause_code: parsed.root_cause_code,
+        difficulty: parsed.difficulty,
+        fatal_breakpoint: parsed.fatal_breakpoint,
+        steps: (parsed.solution_steps || []).map((s) => s.title + "：" + s.action).join("\n"),
+        mnemonic: parsed.mnemonic
+      });
+      showOcrStatus("🎉 AI 视觉深度诊断完成！已自动生成全套知识点卡片、规范步骤与 2 道分层变式，点击下方「智能入库」立即开启 6/6 课堂！", "ok");
+    } catch (err) {
+      showOcrStatus("⚠ AI 视觉接口调用失败（" + err.message + "），请检查网络/Endpoint/Key，或改用「⚡ 零 Key 本地智能 OCR 识图」。", "warn");
+    }
+  }
+
+  function generateDemoMistakePhoto() {
+    const canvas = document.createElement("canvas");
+    canvas.width = 760; canvas.height = 320;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#fcfcf9"; ctx.fillRect(0, 0, 760, 320);
+    ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 2; ctx.strokeRect(14, 14, 732, 292);
+    ctx.fillStyle = "#0f172a"; ctx.font = "bold 22px Microsoft YaHei, sans-serif";
+    ctx.fillText("九年级数学期中测试 · 第 12 题（模拟拍照样例）", 34, 56);
+    ctx.font = "20px Microsoft YaHei, sans-serif";
+    ctx.fillText("关于 x 的一元二次方程 (m - 1)x² - 2x + 1 = 0 有两个实数根，", 34, 106);
+    ctx.fillText("则实数 m 的取值范围是（ ）", 34, 140);
+    ctx.fillText("A. m ≤ 2     B. m < 2     C. m ≤ 2 且 m ≠ 1     D. m < 2 且 m ≠ 1", 34, 192);
+    // Red-pen handwritten wrong mark
+    ctx.strokeStyle = "#e11d48"; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(54, 185, 22, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = "#e11d48"; ctx.font = "bold 24px Microsoft YaHei, sans-serif";
+    ctx.fillText("✕ 漏了 m - 1 ≠ 0！", 440, 260);
+    const dataUrl = canvas.toDataURL("image/jpeg", 0.88);
+    state._demoOcrHint = "关于 x 的一元二次方程 (m - 1)x² - 2x + 1 = 0 有两个实数根，则实数 m 的取值范围是（ ）\nA. m ≤ 2  B. m < 2  C. m ≤ 2 且 m ≠ 1  D. m < 2 且 m ≠ 1";
+    setUploadedPhoto({ dataUrl, width: 760, height: 320, kb: Math.round((dataUrl.length * 0.75) / 1024) });
+  }
+
+  /* ==================== A4 Printable Blank Re-Test ==================== */
+  function openRetestView(subset, customHeading) {
+    const target = subset && subset.length ? subset : DATA.records;
+    const today = formatDateStr();
+    const heading = customHeading || ("初高中错题考前空白重做卷（共 " + target.length + " 题）");
+    els.retestBannerTitle.textContent = heading + " · 已隐藏答案与解析，附页自动分页参考答案";
+
+    const qHtml = target.map((r, i) => {
+      const opts = (r.question.options || []).map((o) => '<div style="margin-top:4px;">' + esc(o) + '</div>').join("");
+      const img = r.question.image_data_url ? '<div style="margin:8px 0;text-align:center;"><img src="' + esc(r.question.image_data_url) + '" style="max-width:100%;max-height:170px;border:1px solid #cbd5e1;border-radius:6px;"/></div>' : '';
+      const fig = r.question.figure_svg ? '<div style="margin:8px 0;text-align:center;">' + r.question.figure_svg + '</div>' : '';
+      return '<div class="retest-q">' +
+        '<div style="font-weight:800;font-size:14.5px;margin-bottom:6px;">第 ' + (i + 1) + ' 题（' + esc(r.grade) + ' · ' + esc(r.subject) + ' · ' + esc(r.difficulty) + '）</div>' +
+        '<div>' + esc(r.question.stem).replace(/\n/g, "<br/>") + '</div>' + img + fig +
+        '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:6px;">' + opts + '</div>' +
+        '<div class="retest-lines">【规范作答区】请写出隐含条件与关键步骤：</div>' +
+      '</div>';
+    }).join("");
+
+    const keyHtml = '<div class="retest-key"><h3 style="margin-bottom:10px;">参考答案与避坑速查页（打印时自动换页）</h3>' +
+      target.map((r, i) =>
+        '<div style="padding:8px 0;border-bottom:1px solid #e2e8f0;font-size:12.5px;">' +
+        '<div><strong>第 ' + (i + 1) + ' 题：</strong>' + esc(r.question.correct_answer) + ' ｜ <strong>错因：</strong>' + esc(r.diagnosis.root_cause_label) + '</div>' +
+        '<div style="color:#334155;">断点：' + esc(r.diagnosis.fatal_breakpoint) + '</div>' +
+        '<div style="color:#0369a1;">口诀：' + esc(r.pitfall_rule.mnemonic) + '</div></div>'
+      ).join("") + '</div>';
+
+    els.retestSheet.innerHTML =
+      '<div style="border-bottom:2px solid #0f172a;padding-bottom:10px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:flex-end;">' +
+      '<div><h2 style="font-size:19px;">' + esc(heading) + '</h2>' +
+      '<div style="font-size:12px;color:#64748b;margin-top:4px;">姓名：____________　班级：__________　日期：' + today + '</div></div>' +
+      '<div style="font-size:12px;color:#475569;">Mistake Deep Learning</div></div>' + qHtml + keyHtml;
+
+    els.bankModal.classList.remove("open");
+    els.app.style.display = "none";
+    els.retestOverlay.classList.add("open");
+  }
+
+  /* ==================== Event Wiring ==================== */
+  els.prevBtn.addEventListener("click", () => { if (state.stage > 1) goToStage(state.stage - 1); });
+  els.nextBtn.addEventListener("click", () => {
+    if (state.stage < 6) goToStage(state.stage + 1);
+    else if (state.recordIdx < DATA.records.length - 1) { state.recordIdx += 1; state.quizIdx = 0; goToStage(1); }
+  });
+  els.deckSelect.addEventListener("change", (e) => { state.recordIdx = Number(e.target.value); state.quizIdx = 0; goToStage(1); });
+
+  els.bankBtn.addEventListener("click", () => { renderBankModal(); els.bankModal.classList.add("open"); });
+  document.getElementById("closeBankBtn").addEventListener("click", () => els.bankModal.classList.remove("open"));
+  els.bankSearch.addEventListener("input", (e) => { state.searchText = e.target.value; renderBankModal(); });
+  document.getElementById("printFilteredBtn").addEventListener("click", () => {
+    const f = getFilteredRecords();
+    openRetestView(f, "初高中错题定制空白重做卷（" + state.filterStage + " · " + state.filterSubject + " · 共 " + f.length + " 题）");
+  });
+
+  els.ttsBtn.addEventListener("click", () => {
+    state.ttsOn = !state.ttsOn;
+    els.ttsBtn.classList.toggle("active-on", state.ttsOn);
+    els.ttsBtn.textContent = state.ttsOn ? "🔊 播报中" : "🔇 播报";
+    if (!state.ttsOn && "speechSynthesis" in window) window.speechSynthesis.cancel();
+    if (state.ttsOn) speakSubtitle(els.subtitleText.textContent);
+  });
+
+  // Load saved Vision API config
+  const savedCfg = loadJsonStorage(STORAGE_VISION_KEY, {});
+  if (savedCfg.provider) document.getElementById("visionProvider").value = savedCfg.provider;
+  if (savedCfg.model) document.getElementById("visionModel").value = savedCfg.model;
+  if (savedCfg.endpoint) document.getElementById("visionEndpoint").value = savedCfg.endpoint;
+  if (savedCfg.apiKey) document.getElementById("visionApiKey").value = savedCfg.apiKey;
+
+  document.getElementById("saveVisionCfgBtn").addEventListener("click", () => {
+    const cfg = {
+      provider: document.getElementById("visionProvider").value,
+      model: document.getElementById("visionModel").value.trim(),
+      endpoint: document.getElementById("visionEndpoint").value.trim(),
+      apiKey: document.getElementById("visionApiKey").value.trim()
+    };
+    saveJsonStorage(STORAGE_VISION_KEY, cfg);
+    showOcrStatus("✓ 视觉模型本地配置已保存（仅保存在您当前浏览器 localStorage）。", "ok");
+  });
+
+  // Upload & Paste Handlers
+  els.addBtn.addEventListener("click", () => { els.formErr.style.display = "none"; els.addModal.classList.add("open"); });
+  document.getElementById("closeModalBtn").addEventListener("click", () => els.addModal.classList.remove("open"));
+  document.getElementById("cancelModalBtn").addEventListener("click", () => els.addModal.classList.remove("open"));
+  document.getElementById("pickPhotoBtn").addEventListener("click", (e) => { e.stopPropagation(); els.photoInput.click(); });
+  document.getElementById("demoPhotoBtn").addEventListener("click", (e) => { e.stopPropagation(); generateDemoMistakePhoto(); });
+  els.clearPhotoBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    state.pendingPhotoDataUrl = "";
+    state.pendingAiRichRecord = null;
+    state._demoOcrHint = "";
+    els.uploadPreviewRow.style.display = "none";
+    els.clearPhotoBtn.style.display = "none";
+    els.ocrStatus.className = "ocr-status";
+  });
+  els.photoInput.addEventListener("change", (e) => { if (e.target.files && e.target.files[0]) handleIncomingFile(e.target.files[0]); });
+  els.uploadZone.addEventListener("dragover", (e) => { e.preventDefault(); els.uploadZone.classList.add("dragover"); });
+  els.uploadZone.addEventListener("dragleave", () => els.uploadZone.classList.remove("dragover"));
+  els.uploadZone.addEventListener("drop", (e) => {
+    e.preventDefault(); els.uploadZone.classList.remove("dragover");
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) handleIncomingFile(e.dataTransfer.files[0]);
+  });
+  document.addEventListener("paste", (e) => {
+    if (!els.addModal.classList.contains("open")) return;
+    const items = e.clipboardData?.items || [];
+    for (let i = 0; i < items.length; i++) {
+      if (items[i].type.startsWith("image/")) {
+        handleIncomingFile(items[i].getAsFile());
+        break;
+      }
+    }
+  });
+  document.getElementById("runLocalOcrBtn").addEventListener("click", (e) => { e.stopPropagation(); runLocalSmartOcr(); });
+  document.getElementById("runAiVisionBtn").addEventListener("click", (e) => { e.stopPropagation(); runAiVisionRecognition(); });
+
+  els.addForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const fd = new FormData(els.addForm);
+    const bp = String(fd.get("fatal_breakpoint") || "").trim();
+    if (/^(粗心|马虎|大意|不小心|算错了|看错了)[！!。.]*$/.test(bp) || bp.length < 8) {
+      els.formErr.textContent = "反“粗心”铁律拦截：不能只写“粗心/马虎”，请具体写清漏了哪个条件、混淆了哪个概念或卡在哪一步（≥8字）。";
+      els.formErr.style.display = "block";
+      return;
+    }
+
+    const ai = state.pendingAiRichRecord;
+    const causeCode = String(fd.get("root_cause_code"));
+    const causeObj = DATA.rootCauses[causeCode] || { label: "审题漏条件" };
+    const grade = String(fd.get("grade"));
+    const stage = grade.startsWith("高中") ? "高中" : "初中";
+    const subject = String(fd.get("subject"));
+    const title = String(fd.get("title")).trim();
+    const stem = String(fd.get("stem")).trim();
+    const studentAnswer = String(fd.get("student_answer")).trim();
+    const correctAnswer = String(fd.get("correct_answer")).trim();
+    const mnemonic = String(fd.get("mnemonic")).trim();
+    const stepLines = String(fd.get("steps")).split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+
+    const newRec = {
+      id: "MS-USER-" + String(Date.now()).slice(-5),
+      stage, grade, subject, title,
+      source: state.pendingPhotoDataUrl ? "拍照/传图智能识别入库" : "网页手工精准录入",
+      difficulty: String(fd.get("difficulty") || "中档"),
+      exam_tags: (ai && Array.isArray(ai.exam_tags) && ai.exam_tags.length) ? ai.exam_tags : [subject, causeObj.label, state.pendingPhotoDataUrl ? "拍照识图" : "自主录入"],
+      question: {
+        stem,
+        options: (ai && Array.isArray(ai.options)) ? ai.options : [],
+        correct_answer: correctAnswer,
+        student_answer: studentAnswer,
+        student_thought: "",
+        figure_svg: "",
+        image_data_url: state.pendingPhotoDataUrl || ""
+      },
+      diagnosis: {
+        root_cause_code: causeCode,
+        root_cause_label: causeObj.label,
+        secondary_codes: [],
+        fatal_breakpoint: bp,
+        cognitive_inversion: (ai && ai.cognitive_inversion) ? ai.cognitive_inversion : mnemonic,
+        scoring_alert: (ai && ai.scoring_alert) ? ai.scoring_alert : "复盘时请对照规范步骤逐行核查中高考采分点。"
+      },
+      knowledge_cards: (ai && Array.isArray(ai.knowledge_cards) && ai.knowledge_cards.length >= 2) ? ai.knowledge_cards : [
+        { tag: "错因断点", title: causeObj.label, summary: bp, detail: bp, subtitle: "先彻底看清真正卡点：" + bp },
+        { tag: "避坑法则", title: "考场防错口诀", summary: mnemonic, detail: "解题前默念口诀：" + mnemonic, subtitle: mnemonic }
+      ],
+      solution_steps: (ai && Array.isArray(ai.solution_steps) && ai.solution_steps.length >= 2) ? ai.solution_steps :
+        (stepLines.length >= 2 ? stepLines : [stepLines[0] || "审题定位隐含条件", "规范推导并校验结果"]).map((line, i) => ({
+          step_no: i + 1, title: "关键步骤 " + (i + 1), action: line, checkpoint: i === 0 ? "先查隐含条件再动笔" : "", scoring_point: "采分步骤"
+        })),
+      pitfall_rule: {
+        mnemonic,
+        wrong_vs_right: (ai && Array.isArray(ai.wrong_vs_right) && ai.wrong_vs_right.length) ? ai.wrong_vs_right :
+          [{ dimension: "解题习惯", wrong: "误答为 " + studentAnswer, right: "规范解得 " + correctAnswer + "（" + mnemonic + "）" }]
+      },
+      variant_quizzes: (ai && Array.isArray(ai.variant_quizzes) && ai.variant_quizzes.length >= 2) ? ai.variant_quizzes : [
+        {
+          tier: "同模迁移", countdown_sec: 15,
+          stem: "【巩固自检】针对「" + title + "」，下次遇到同类题第一步最该优先执行的是（ ）",
+          options: ["A. 直接凭感觉秒选", "B. 先按口诀排查隐含条件与错因断点", "C. 跳过审题直接算最后一步", "D. 照搬旧答案"],
+          correct_index: 1, explanation: "牢记断点：" + bp + "；口诀：" + mnemonic,
+          subtitle: "同学们考考你：先把避坑动作变成考场条件反射！"
+        },
+        {
+          tier: "拔高防坑", countdown_sec: 20,
+          stem: "【条件反转自测】若本题关键限定词发生改变，正确的应对策略是（ ）",
+          options: ["A. 沿用原题结论不变", "B. 重新分类讨论边界条件并校验定义前提", "C. 忽略变化直接套公式", "D. 靠记忆硬背"],
+          correct_index: 1, explanation: "条件一旦微调，分类讨论与重新校验边界才是满分保障！",
+          subtitle: "小心反套路！条件微调时，分类讨论才是真正的满分保险！"
+        }
+      ],
+      feynman_prompt: (ai && ai.feynman_prompt) ? ai.feynman_prompt : "请用 30 秒脱稿讲清：这道「" + title + "」你之前错在哪个具体断点，下次如何一眼排雷？",
+      subtitles: {
+        stage1: "这道题的核心错因不是粗心，而是「" + causeObj.label + "」。",
+        stage2: "点击左侧知识卡，把断点与避坑法则彻底刻进脑海。",
+        stage3: "跟着规范步骤走一遍，盯紧中高考采分点。",
+        stage4: "背牢这句避坑口诀：" + mnemonic,
+        stage5: "同学们考考你！倒计时开启，检验你是否真正避坑！",
+        stage6: "能脱稿讲清错因并独立通关，这道题才算彻底毕业。"
+      },
+      review: { mode: "standard", mastery_level: 0, repetitions: 0, interval_days: 1, ease_factor: 2.5, next_review_at: addDaysStr(formatDateStr(), 1), history: [] }
+    };
+
+    const extras = loadJsonStorage(STORAGE_CUSTOM_KEY, []);
+    extras.push(newRec);
+    saveJsonStorage(STORAGE_CUSTOM_KEY, extras);
+    DATA.records.push(newRec);
+    state.recordIdx = DATA.records.length - 1;
+    state.quizIdx = 0;
+    state.pendingPhotoDataUrl = "";
+    state.pendingAiRichRecord = null;
+    els.uploadPreviewRow.style.display = "none";
+    els.clearPhotoBtn.style.display = "none";
+    els.ocrStatus.className = "ocr-status";
+    els.addForm.reset();
+    els.addModal.classList.remove("open");
+    goToStage(1);
+  });
+
+  // Export & Import JSON Bank
+  document.getElementById("exportJsonBtn").addEventListener("click", () => {
+    const blob = new Blob([JSON.stringify({ schema_version: "1.0.0", exported_at: new Date().toISOString(), records: DATA.records }, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "mistake-bank-full-" + formatDateStr() + ".json";
+    a.click(); URL.revokeObjectURL(url);
+    setSubtitle("已导出完整错题库 JSON（共 " + DATA.records.length + " 题）！");
+  });
+
+  document.getElementById("importJsonBtn").addEventListener("click", () => document.getElementById("importJsonFile").click());
+  document.getElementById("importJsonFile").addEventListener("change", (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || "").replace(/^\uFEFF/, ""));
+        const arr = Array.isArray(parsed) ? parsed : parsed.records;
+        if (!Array.isArray(arr) || !arr.length) throw new Error("JSON 中未发现错题数组");
+        const existingIds = new Set(DATA.records.map((r) => r.id));
+        const extras = loadJsonStorage(STORAGE_CUSTOM_KEY, []);
+        let added = 0;
+        arr.forEach((item) => {
+          if (item && item.title && !existingIds.has(item.id)) {
+            extras.push(item); DATA.records.push(item); existingIds.add(item.id); added++;
+          }
+        });
+        saveJsonStorage(STORAGE_CUSTOM_KEY, extras);
+        renderBankModal();
+        render();
+        setSubtitle("成功导入 " + added + " 道新错题！");
+      } catch (err) {
+        alert("导入失败：" + err.message);
+      }
+    };
+    reader.readAsText(file);
+  });
+
+  els.retestBtn.addEventListener("click", () => openRetestView(DATA.records));
+  document.getElementById("closeRetestBtn").addEventListener("click", () => { els.retestOverlay.classList.remove("open"); els.app.style.display = "flex"; });
+  document.getElementById("doPrintRetestBtn").addEventListener("click", () => window.print());
+
+  document.addEventListener("keydown", (e) => {
+    if (els.addModal.classList.contains("open") || els.bankModal.classList.contains("open") || els.retestOverlay.classList.contains("open")) return;
+    if (e.target && ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
+    if (e.key === "ArrowRight") els.nextBtn.click();
+    else if (e.key === "ArrowLeft") els.prevBtn.click();
+    else if (/^[1-6]$/.test(e.key)) goToStage(Number(e.key));
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
